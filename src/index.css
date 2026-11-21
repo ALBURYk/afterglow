@@ -106,3 +106,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ambient-orb { animation: none !important; }
 }
+
+/* phones: lighter glow (smaller blur radius, slower drift) */
+@media (max-width: 640px), (pointer: coarse) {
+  .ambient-orb { filter: blur(56px); animation-duration: 80s !important; }
+}

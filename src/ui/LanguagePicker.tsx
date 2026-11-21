@@ -27,7 +27,7 @@ export function LanguagePicker() {
         onClick={() => setOpen((o) => !o)}
         aria-label={t('nav.language')}
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded-full px-3 py-2 uppercase opacity-70 transition hover:opacity-100"
+        className="flex items-center gap-1 rounded-full px-2 py-2 uppercase opacity-70 transition hover:opacity-100 sm:gap-1.5 sm:px-3"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
           <circle cx="12" cy="12" r="9" />

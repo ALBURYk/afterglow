@@ -10,7 +10,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(next)}
       aria-label={t(next === 'light' ? 'nav.theme.light' : 'nav.theme.dark')}
       title={t(next === 'light' ? 'nav.theme.light' : 'nav.theme.dark')}
-      className="grid h-9 w-9 place-items-center rounded-full opacity-70 transition hover:opacity-100"
+      className="grid h-9 w-8 place-items-center rounded-full opacity-70 sm:w-9 transition hover:opacity-100"
     >
       {theme === 'dark' ? (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>

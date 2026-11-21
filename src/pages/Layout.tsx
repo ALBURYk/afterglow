@@ -17,13 +17,13 @@ export function Layout() {
     void requestAuth('archive').then(() => navigate('/archive'));
   };
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-full px-3 py-2 transition sm:px-4 ${isActive ? 'bg-fg/15' : 'opacity-70 hover:opacity-100'}`;
+    `whitespace-nowrap rounded-full px-2.5 py-2 transition sm:px-4 ${isActive ? 'bg-fg/15' : 'opacity-70 hover:opacity-100'}`;
   return (
     <div className="flex min-h-svh flex-col">
       <Ambient />
       <header className="sticky top-3 z-20 mx-auto flex w-fit justify-center px-3 sm:top-4">
-        <LiquidGlass radius={999} depth={22} className="flex items-center gap-1 p-1 text-sm">
-          <NavLink to="/" className="px-3 font-display text-lg italic sm:px-4">Afterglow</NavLink>
+        <LiquidGlass radius={999} depth={22} className="flex items-center gap-0.5 whitespace-nowrap p-1 text-[13px] sm:gap-1 sm:text-sm">
+          <NavLink to="/" className="hidden px-3 font-display text-lg italic sm:inline sm:px-4">Afterglow</NavLink>
           <NavLink to="/" end className={link}>{t('nav.new')}</NavLink>
           <NavLink to="/archive" onClick={toArchive} className={link}>{t('nav.archive')}</NavLink>
           <NavLink to="/pro" className={link}>

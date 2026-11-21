@@ -31,6 +31,10 @@ const rgb = (hex: Hex): [number, number, number] => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 };
 
+/** Phones & tablets: lower resolution, 30 fps, lighter filters. */
+export const isLiteDevice = () =>
+  typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth < 768);
+
 export type Photo = { canvas: HTMLCanvasElement; aspect: number };
 
 /** Downscale a photo blob onto a canvas (canvas uploads respect flipY, ImageBitmap does not). */
@@ -75,7 +79,8 @@ export class SceneEngine {
 
   constructor(opts: EngineOptions) {
     this.opts = opts;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.lite = isLiteDevice();
+    const dpr = Math.min(window.devicePixelRatio || 1, this.lite ? 1 : 1.5);
     this.renderer = new Renderer({ dpr, alpha: false, antialias: false, preserveDrawingBuffer: true });
     const gl = this.renderer.gl;
     this.canvas = gl.canvas as HTMLCanvasElement;
@@ -137,12 +142,16 @@ export class SceneEngine {
         uSat: { value: tk.saturation },
         uSeed: { value: seed },
         uParticles: { value: opts.pro ? PARTICLE_ID[tk.particles ?? 'none'] : 0 },
+        uLite: { value: this.lite ? 1 : 0 },
       },
     });
     this.mesh = new Mesh(gl, { geometry: new Triangle(gl), program: this.program });
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(opts.container);
+    // do not render what nobody sees (offscreen card, hidden tab): saves battery on phones
+    this.io = new IntersectionObserver((e) => (this.visible = e.some((x) => x.isIntersecting)));
+    this.io.observe(opts.container);
     this.resize();
     this.loop = this.loop.bind(this);
     if (opts.still !== undefined) this.renderAt(opts.still, opts.still);
@@ -189,6 +198,7 @@ export class SceneEngine {
   /** Render at a fixed pixel size (e.g. 1080×1350 for video export); null returns to the container size. */
   setOutputSize(size: { w: number; h: number } | null) {
     this.forced = size;
+    this.recording = !!size;
     this.resize();
   }
 
@@ -204,9 +214,19 @@ export class SceneEngine {
     return (performance.now() - this.t0) / 1000;
   }
 
+  private lite = false;
+  private visible = true;
+  private io!: IntersectionObserver;
+  private lastFrame = 0;
+  private recording = false;
+
   private loop() {
     this.raf = requestAnimationFrame(this.loop);
-    this.renderAt((performance.now() - this.t0) / 1000, this.clock());
+    if (!this.recording && (document.hidden || !this.visible)) return;
+    const now = performance.now();
+    if (this.lite && !this.recording && now - this.lastFrame < 32) return; // ~30 fps on phones
+    this.lastFrame = now;
+    this.renderAt((now - this.t0) / 1000, this.clock());
   }
 
   private renderAt(wall: number, t: number) {
@@ -254,6 +274,7 @@ export class SceneEngine {
   destroy() {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
+    this.io?.disconnect();
     const gl = this.renderer.gl;
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     this.canvas.remove();

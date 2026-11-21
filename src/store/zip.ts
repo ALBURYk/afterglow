@@ -38,7 +38,7 @@ export async function downloadDayFolder(day: DayEntry, reasons: string[], extra?
   dir.file('why.txt', `${translate(getLang(), 'zip.why')}\n\n${reasons.map((r) => `• ${r}`).join('\n')}\n`);
   if (day.cover) dir.file('memory.jpg', day.cover);
   if (day.voice) dir.file('voice.mp3', day.voice);
-  if (extra?.video) dir.file('memory.webm', extra.video);
+  if (extra?.video) dir.file(`memory.${extra.video.type.includes('mp4') ? 'mp4' : 'webm'}`, extra.video);
 
   const blob = await zip.generateAsync({ type: 'blob' });
   const url = URL.createObjectURL(blob);

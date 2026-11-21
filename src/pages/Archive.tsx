@@ -127,7 +127,7 @@ export function Archive() {
                 style={{ background: d.tokens.palette[0], color: d.tokens.palette[4] }}
               >
                 {covers[d.id] ? (
-                  <motion.img initial={{ opacity: 0 }} animate={{ opacity: 1 }} src={covers[d.id]} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <motion.img initial={{ opacity: 0 }} animate={{ opacity: 1 }} src={covers[d.id]} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
                 ) : (
                   <div className="absolute inset-0 animate-pulse" style={{ background: `linear-gradient(160deg, ${d.tokens.palette.slice(1, 4).join(', ')})`, opacity: 0.35 }} />
                 )}

@@ -5,8 +5,11 @@ vec3 kuwahara(vec2 l, vec2 px) {
   vec3 s[4];
   for (int k = 0; k < 4; k++) { m[k] = vec3(0.0); s[k] = vec3(0.0); }
   // 4 overlapping quadrants, 3x3 taps each
+  float taps = uLite > 0.5 ? 4.0 : 9.0;
   for (int j = 0; j <= 2; j++) {
+    if (uLite > 0.5 && j == 2) break;
     for (int i = 0; i <= 2; i++) {
+      if (uLite > 0.5 && i == 2) break;
       vec2 o = vec2(float(i), float(j)) * px;
       vec3 c0 = src(l + vec2(-o.x, -o.y));
       vec3 c1 = src(l + vec2( o.x, -o.y));
@@ -21,8 +24,8 @@ vec3 kuwahara(vec2 l, vec2 px) {
   vec3 best = vec3(0.0);
   float minV = 1e9;
   for (int k = 0; k < 4; k++) {
-    vec3 mean = m[k] / 9.0;
-    vec3 v = abs(s[k] / 9.0 - mean * mean);
+    vec3 mean = m[k] / taps;
+    vec3 v = abs(s[k] / taps - mean * mean);
     float vs = v.r + v.g + v.b;
     if (vs < minV) { minV = vs; best = mean; }
   }

@@ -112,26 +112,34 @@ export function Day() {
       </section>
     );
 
-  const saveVideo = async () => {
+  /** Records the scene once; reused by «Save video» and by the folder. */
+  const recordVideo = async (): Promise<Blob | null> => {
     const scene = sceneRef.current;
-    if (!scene || recording !== null) return;
+    if (!scene || recording !== null) return null;
     setRecording(0);
     try {
       const blob = await recordScene({ engine: scene.engine, audio: scene.audio, day, seconds: videoSec, watermark: plan !== 'pro', onProgress: setRecording });
       setVideo(blob);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${folderName(day)}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      return blob;
     } catch (e) {
       console.warn('video: failed', (e as Error).message);
+      return null;
     } finally {
       setRecording(null);
     }
+  };
+
+  const saveVideo = async () => {
+    const blob = await recordVideo();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${folderName(day)}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
 
   const download = async () => {
@@ -147,7 +155,9 @@ export function Day() {
         }
       }
       const voiceBlob = d.voice ?? (await getVoice(d).catch(() => null));
-      await downloadDayFolder(voiceBlob ? { ...d, voice: voiceBlob } : d, reasons, video ? { video } : undefined);
+      // the folder always carries the moving memory: record it now if it was not saved yet
+      const clip = video ?? (await recordVideo());
+      await downloadDayFolder(voiceBlob ? { ...d, voice: voiceBlob } : d, reasons, clip ? { video: clip } : undefined);
     } finally {
       setZipping(false);
     }
@@ -174,7 +184,7 @@ export function Day() {
             </GlassButton>
             <GlassButton onClick={() => setWhy(true)} className="flex-1 whitespace-nowrap">{t('day.why')}</GlassButton>
             <GlassButton onClick={download} disabled={zipping} className="flex-1 whitespace-nowrap">
-              {zipping ? t('day.download.busy') : t('day.download')}
+              {zipping ? (recording !== null ? t('day.video.rec', { s: Math.ceil(videoSec - recording * videoSec) }) : t('day.download.busy')) : t('day.download')}
             </GlassButton>
             <GlassButton onClick={saveVideo} disabled={recording !== null} className="relative w-full overflow-hidden whitespace-nowrap">
               {recording !== null && (

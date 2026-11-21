@@ -7,7 +7,9 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, 
 const supportsRefraction = (() => {
   if (typeof navigator === 'undefined') return false;
   const brands = (navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } }).userAgentData?.brands;
-  return !!brands?.some((b) => /Chromium|Google Chrome|Microsoft Edge/.test(b.brand));
+  const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+  // phones: the blur fallback is much cheaper than an SVG displacement in backdrop-filter
+  return !coarse && !!brands?.some((b) => /Chromium|Google Chrome|Microsoft Edge/.test(b.brand));
 })();
 
 /** Displacement map of a rounded lens: neutral in the middle, bending light near the rim. */

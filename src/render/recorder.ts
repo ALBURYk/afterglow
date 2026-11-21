@@ -7,7 +7,8 @@ import { CAPTION_FONT, CAPTION_START, captionCharDelay, captionScale, fmtSceneDa
 export const VIDEO_W = 1080;
 export const VIDEO_H = 1350; // 4:5
 
-const MIME = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
+// MP4 (H.264 + AAC) plays everywhere and seeks properly; WebM is the fallback for browsers without MP4 recording
+const MIME = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 
 // createMediaElementSource may be called once per element — keep the graph per <audio>
 const graphs = new WeakMap<HTMLMediaElement, { ctx: AudioContext; dest: MediaStreamAudioDestinationNode }>();

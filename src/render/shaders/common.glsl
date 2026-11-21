@@ -34,6 +34,7 @@ uniform float uMotion;
 uniform float uAir;
 uniform float uSat;
 uniform float uSeed;
+uniform float uLite;      // 1 on phones: cheaper filters
 uniform float uParticles; // 0 none, 1 snow, 2 leaves, 3 petals, 4 motes, 5 fireflies (Pro)
 
 const float FRAME_ASP = 0.8; // 4:5
