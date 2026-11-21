@@ -20,6 +20,20 @@ export async function searchSongs(query: string): Promise<SongRef[]> {
   }
 }
 
+export const isLink = (s: string) => /^https?:\/\//i.test(s.trim());
+
+/** Spotify / Apple Music / YouTube link → matching iTunes songs (the link is kept as externalUrl). */
+export async function resolveSongLink(link: string): Promise<SongRef[]> {
+  try {
+    const res = await fetch(`/api/itunes?link=${encodeURIComponent(link.trim())}`);
+    if (!res.ok) throw new Error(`status ${res.status}`);
+    return ((await res.json()) as { songs?: SongRef[] }).songs ?? [];
+  } catch (e) {
+    console.warn('resolveSongLink: failed', (e as Error).message);
+    return [];
+  }
+}
+
 /** Same-origin URL of the official preview (goes through /api/itunes). */
 export const previewSrc = (song: SongRef) =>
   song.previewUrl ? `/api/itunes?preview=${encodeURIComponent(song.previewUrl)}` : undefined;

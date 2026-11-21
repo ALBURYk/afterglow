@@ -10,3 +10,11 @@ class AfterglowDB extends Dexie {
 }
 
 export const db = new AfterglowDB();
+
+/** Stores only DayEntry fields (drops UI extras like reasons). */
+export async function saveDay(day: DayEntry): Promise<void> {
+  const { id, date, createdAt, text, photos, song, songFile, analysis, mood, tokens, title, caption, voice, isDemo } = day;
+  await db.days.put({ id, date, createdAt, text, photos, song, songFile, analysis, mood, tokens, title, caption, voice, isDemo });
+}
+
+export const getDay = (id: string) => db.days.get(id);

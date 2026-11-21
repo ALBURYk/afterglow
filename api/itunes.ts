@@ -19,35 +19,78 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const term = typeof req.query.term === 'string' ? req.query.term.trim() : '';
   const preview = typeof req.query.preview === 'string' ? req.query.preview : '';
 
+  const link = typeof req.query.link === 'string' ? req.query.link.trim() : '';
+  const country = typeof req.query.country === 'string' ? req.query.country.slice(0, 2) : 'US';
+
   try {
     if (preview) return await proxyPreview(preview, res);
-    if (!term) return res.status(400).json({ error: 'term or preview is required' });
-
-    const country = typeof req.query.country === 'string' ? req.query.country.slice(0, 2) : 'US';
-    const url = `https://itunes.apple.com/search?media=music&entity=song&limit=8&country=${encodeURIComponent(country)}&term=${encodeURIComponent(term.slice(0, 120))}`;
-    const r = await fetch(url);
-    if (!r.ok) return res.status(502).json({ error: `itunes ${r.status}` });
-    const data = (await r.json()) as { results?: ItunesTrack[] };
-
-    const songs = (data.results ?? [])
-      .filter((t) => t.trackName && t.artistName)
-      .map((t) => ({
-        title: t.trackName!,
-        artist: t.artistName!,
-        year: t.releaseDate ? new Date(t.releaseDate).getFullYear() : undefined,
-        genre: t.primaryGenreName,
-        previewUrl: t.previewUrl,
-        externalUrl: t.trackViewUrl,
-        artworkUrl: t.artworkUrl100?.replace('100x100', '600x600'),
-        source: 'itunes' as const,
-      }));
+    if (link) {
+      const songs = await resolveLink(link, country);
+      return res.status(200).json({ songs });
+    }
+    if (!term) return res.status(400).json({ error: 'term, link or preview is required' });
 
     res.setHeader('cache-control', 'public, max-age=3600');
-    return res.status(200).json({ songs });
+    return res.status(200).json({ songs: await search(term, country) });
   } catch (e) {
     console.warn('itunes: failed', (e as Error).message);
     return res.status(502).json({ error: 'itunes unavailable' });
   }
+}
+
+const toSong = (t: ItunesTrack) => ({
+  title: t.trackName!,
+  artist: t.artistName!,
+  year: t.releaseDate ? new Date(t.releaseDate).getFullYear() : undefined,
+  genre: t.primaryGenreName,
+  previewUrl: t.previewUrl,
+  externalUrl: t.trackViewUrl,
+  artworkUrl: t.artworkUrl100?.replace('100x100', '600x600'),
+  source: 'itunes' as const,
+});
+
+async function itunes(url: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`itunes ${r.status}`);
+  const data = (await r.json()) as { results?: ItunesTrack[] };
+  return (data.results ?? []).filter((t) => t.trackName && t.artistName).map(toSong);
+}
+
+const search = (term: string, country: string) =>
+  itunes(`https://itunes.apple.com/search?media=music&entity=song&limit=8&country=${encodeURIComponent(country)}&term=${encodeURIComponent(term.slice(0, 120))}`);
+
+/** Song link → iTunes metadata + official preview. The original link is kept as externalUrl (shown, never played). */
+async function resolveLink(raw: string, country: string) {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return [];
+  }
+  const keep = <T extends { externalUrl?: string }>(songs: T[]) => songs.map((s) => ({ ...s, externalUrl: raw }));
+
+  // Apple Music / iTunes: track id in ?i= or the last path segment
+  if (/(^|\.)apple\.com$/.test(url.hostname)) {
+    const id = url.searchParams.get('i') ?? url.pathname.split('/').pop()?.replace(/\D/g, '');
+    if (id) return keep((await itunes(`https://itunes.apple.com/lookup?id=${id}&entity=song&country=${country}`)).slice(0, 1));
+  }
+
+  // Spotify / YouTube: oEmbed gives the title, then search iTunes for it
+  let oembed = '';
+  if (/(^|\.)spotify\.com$/.test(url.hostname)) oembed = `https://open.spotify.com/oembed?url=${encodeURIComponent(raw)}`;
+  if (/(^|\.)(youtube\.com|youtu\.be)$/.test(url.hostname)) oembed = `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(raw)}`;
+  if (!oembed) return [];
+  const r = await fetch(oembed);
+  if (!r.ok) return [];
+  const meta = (await r.json()) as { title?: string; author_name?: string };
+  const title = (meta.title ?? '')
+    .replace(/\((official|lyric|audio|video|music video|hd|4k)[^)]*\)/gi, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s+-\s+topic$/i, '')
+    .trim();
+  const artist = url.hostname.includes('youtu') && !/ - /.test(title) ? (meta.author_name ?? '').replace(/\s*-\s*Topic$/i, '') : '';
+  if (!title) return [];
+  return keep(await search(`${artist} ${title}`.trim(), country));
 }
 
 async function proxyPreview(raw: string, res: VercelResponse) {

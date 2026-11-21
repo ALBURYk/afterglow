@@ -1,127 +1,314 @@
-import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { isLink, previewSrc, resolveSongLink, searchSongs } from '../analysis/music';
 import { buildDay } from '../analysis/pipeline';
-import { searchSongs } from '../analysis/music';
-import { STYLES } from '../system/styles';
-import type { SongRef } from '../types';
-import { LiquidGlass } from '../ui/glass/LiquidGlass';
-import { Scene } from '../render/Scene';
+import { saveDay } from '../store/db';
+import type { DayEntry, SongRef } from '../types';
+import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 
-type Result = Awaited<ReturnType<typeof buildDay>>;
+const STEPS = ['Текст', 'Фото', 'Песня'] as const;
+const MAX_PHOTOS = 6;
 
-// Working input form for phase 2; the step-by-step glass flow comes in phase 4.
+const PHASES: Record<string, string> = {
+  text: 'Читаю, каким был день',
+  photo: 'Смотрю на свет в фотографиях',
+  music: 'Слушаю песню: темп, лад, энергию',
+  rules: 'Подбираю краски и ритм',
+  save: 'Складываю всё в папку дня',
+};
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+const page = {
+  initial: { opacity: 0, y: 24, filter: 'blur(8px)' },
+  animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
+  exit: { opacity: 0, y: -16, filter: 'blur(8px)' },
+  transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] as const },
+};
+
 export function NewDay() {
+  const navigate = useNavigate();
+  const [step, setStep] = useState(0);
   const [text, setText] = useState('');
+  const [date, setDate] = useState(today());
   const [photos, setPhotos] = useState<File[]>([]);
-  const [query, setQuery] = useState('');
-  const [songs, setSongs] = useState<SongRef[]>([]);
   const [song, setSong] = useState<SongRef | null>(null);
   const [songFile, setSongFile] = useState<File | undefined>();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
-
-  const search = async () => setSongs(await searchSongs(query));
-
-  const pickFile = (f?: File) => {
-    if (!f) return;
-    setSongFile(f);
-    setSong({ title: f.name.replace(/\.[^.]+$/, ''), artist: '', source: 'file' });
-  };
-
-  const canBuild = text.trim().length > 0 && photos.length > 0 && song && !busy;
+  const [phase, setPhase] = useState('text');
+  const [built, setBuilt] = useState<DayEntry | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const build = async () => {
     if (!song) return;
-    setResult(null);
-    const r = await buildDay({ text, photos, song, songFile }, (s) => setBusy(s));
-    setBusy(null);
-    setResult(r);
+    setStep(3);
+    setError(null);
+    setBuilt(null);
+    const started = performance.now();
+    try {
+      const day = await buildDay({ text, photos, song, songFile, date }, setPhase);
+      setPhase('save');
+      setBuilt(day);
+      await saveDay(day);
+      // let the "assembling" moment breathe before opening the day
+      const wait = Math.max(2200, 4200 - (performance.now() - started));
+      setTimeout(() => navigate(`/day/${day.id}`), wait);
+    } catch (e) {
+      console.warn('build: failed', (e as Error).message);
+      setError('Не получилось собрать день. Попробуй ещё раз.');
+      setStep(2);
+    }
   };
 
   return (
-    <section className="space-y-8">
-      <h1 className="font-display text-5xl">Каким был твой день?</h1>
+    <section className="mx-auto max-w-3xl">
+      {step < 3 && (
+        <ol className="mb-10 flex items-center gap-2 whitespace-nowrap text-[10px] uppercase tracking-[0.2em] sm:gap-3 sm:text-xs sm:tracking-[0.25em]">
+          {STEPS.map((s, i) => (
+            <li key={s} className="flex items-center gap-2 sm:gap-3">
+              <button
+                onClick={() => i < step && setStep(i)}
+                className={`transition ${i === step ? 'opacity-100' : i < step ? 'opacity-60 hover:opacity-100' : 'opacity-25'}`}
+              >
+                {String(i + 1).padStart(2, '0')} · {s}
+              </button>
+              {i < STEPS.length - 1 && <span className="h-px w-4 bg-white/20 sm:w-8" />}
+            </li>
+          ))}
+        </ol>
+      )}
 
-      <textarea
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        rows={5}
-        placeholder="Пара строк о дне: где были, с кем, что запомнилось…"
-        className="w-full rounded-2xl border border-white/15 bg-white/5 p-4 text-lg outline-none focus:border-white/40"
-      />
-
-      <label className="block">
-        <span className="text-sm opacity-60">Фото дня</span>
-        <input type="file" accept="image/*" multiple onChange={(e) => setPhotos([...(e.target.files ?? [])])} className="mt-2 block text-sm" />
-        {photos.length > 0 && <span className="text-sm opacity-60">выбрано: {photos.length}</span>}
-      </label>
-
-      <div className="space-y-3">
-        <span className="text-sm opacity-60">Песня дня</span>
-        <div className="flex gap-2">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && search()}
-            placeholder="Исполнитель и название"
-            className="flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2 outline-none focus:border-white/40"
-          />
-          <button onClick={search} className="rounded-full bg-white/15 px-5 py-2 hover:bg-white/25">Найти</button>
-        </div>
-        {songs.length > 0 && (
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {songs.map((s) => (
-              <li key={`${s.artist}-${s.title}-${s.previewUrl}`}>
-                <button
-                  onClick={() => { setSong(s); setSongFile(undefined); }}
-                  className={`flex w-full items-center gap-3 rounded-xl p-2 text-left ${song === s ? 'bg-white/20' : 'bg-white/5 hover:bg-white/10'}`}
-                >
-                  {s.artworkUrl && <img src={s.artworkUrl} alt="" className="h-10 w-10 rounded" />}
-                  <span className="text-sm">
-                    {s.title}
-                    <span className="block opacity-60">{s.artist} · {s.year} · {s.genre}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+      <AnimatePresence mode="wait">
+        {step === 0 && (
+          <motion.div key="text" {...page} className="space-y-8">
+            <h1 className="font-display text-5xl leading-[1.02] sm:text-7xl">Каким был<br />твой день?</h1>
+            <textarea
+              autoFocus
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={6}
+              placeholder="Где ты был, с кем, что запомнилось — запах, свет, слово…"
+              className="w-full resize-none bg-transparent font-display text-2xl leading-snug outline-none placeholder:text-white/25 sm:text-3xl"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <label className="text-sm opacity-60">
+                дата{' '}
+                <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} className="bg-transparent outline-none [color-scheme:dark]" />
+              </label>
+              <GlassButton disabled={text.trim().length < 10} onClick={() => setStep(1)}>Дальше →</GlassButton>
+            </div>
+          </motion.div>
         )}
-        <label className="block text-sm opacity-60">
-          или свой файл: <input type="file" accept="audio/*" onChange={(e) => pickFile(e.target.files?.[0])} />
-        </label>
-        {song && <p className="text-sm">Выбрано: {song.title} {song.artist && `— ${song.artist}`}</p>}
-      </div>
 
-      <button
-        disabled={!canBuild}
-        onClick={build}
-        className="rounded-full bg-[#ece7df] px-8 py-3 font-medium text-black disabled:opacity-30"
+        {step === 1 && (
+          <motion.div key="photos" {...page} className="space-y-8">
+            <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">Покажи, как он выглядел</h1>
+            <PhotoDrop photos={photos} onChange={setPhotos} />
+            <div className="flex justify-between">
+              <button onClick={() => setStep(0)} className="opacity-60 hover:opacity-100">← назад</button>
+              <GlassButton disabled={!photos.length} onClick={() => setStep(2)}>Дальше →</GlassButton>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 2 && (
+          <motion.div key="song" {...page} className="space-y-8">
+            <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">Какая песня звучала?</h1>
+            <SongPicker song={song} onPick={(s, f) => { setSong(s); setSongFile(f); }} />
+            {error && <p className="text-sm text-red-300">{error}</p>}
+            <div className="flex justify-between">
+              <button onClick={() => setStep(1)} className="opacity-60 hover:opacity-100">← назад</button>
+              <GlassButton disabled={!song} onClick={build} className="font-medium">Собрать воспоминание</GlassButton>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 3 && (
+          <motion.div key="build" {...page} className="flex min-h-[60svh] flex-col items-center justify-center gap-10 text-center">
+            <Assembling palette={built?.tokens.palette} />
+            <AnimatePresence mode="wait">
+              <motion.p key={phase} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 0.8, y: 0 }} exit={{ opacity: 0, y: -8 }} className="text-lg">
+                {PHASES[phase]}…
+              </motion.p>
+            </AnimatePresence>
+            {built && (
+              <motion.h2 initial={{ opacity: 0, filter: 'blur(10px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }} transition={{ duration: 1.2 }} className="font-display text-4xl italic sm:text-5xl">
+                {built.title}
+              </motion.h2>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </section>
+  );
+}
+
+function PhotoDrop({ photos, onChange }: { photos: File[]; onChange: (f: File[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const urls = useMemo(() => photos.map((p) => URL.createObjectURL(p)), [photos]);
+  useEffect(() => () => urls.forEach(URL.revokeObjectURL), [urls]);
+
+  const add = (list: FileList | null) => {
+    const imgs = [...(list ?? [])].filter((f) => f.type.startsWith('image/'));
+    onChange([...photos, ...imgs].slice(0, MAX_PHOTOS));
+  };
+
+  return (
+    <div className="space-y-4">
+      <LiquidGlass
+        as="button"
+        interactive
+        onClick={() => input.current?.click()}
+        onDragOver={(e: React.DragEvent) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e: React.DragEvent) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
+        className={`flex h-48 w-full flex-col items-center justify-center gap-2 transition ${over ? 'scale-[1.01]' : ''}`}
+        tint={over ? 'rgba(255,255,255,0.16)' : undefined}
       >
-        {busy ? `Собираем… (${busy})` : 'Собрать воспоминание'}
-      </button>
-
-      {result && (
-        <div className="grid items-start gap-8 md:grid-cols-[minmax(0,26rem)_1fr]">
-        <Scene key={result.id} day={result} />
-        <LiquidGlass className="space-y-4 p-6">
-          <h2 className="font-display text-3xl">{result.title}</h2>
-          <p className="font-hand text-2xl">{result.caption}</p>
-          <div className="flex gap-2">
-            {result.tokens.palette.map((c) => (
-              <span key={c} title={c} className="h-10 w-10 rounded-full border border-white/20" style={{ background: c }} />
-            ))}
-          </div>
-          <p>
-            Режим: <b>{STYLES[result.tokens.style].name}</b> · {result.analysis.music.bpm} BPM ·{' '}
-            {result.analysis.music.major ? 'мажор' : 'минор'} · энергия песни {result.analysis.music.energy.toFixed(2)}
-            {!result.analysis.music.measured && ' (оценка по жанру)'}
-          </p>
-          <ul className="list-disc space-y-1 pl-5 text-sm opacity-80">
-            {result.reasons.map((r) => <li key={r}>{r}</li>)}
-          </ul>
-          <pre className="overflow-x-auto text-xs opacity-60">{JSON.stringify(result.mood, null, 2)}</pre>
-        </LiquidGlass>
+        <span className="font-display text-2xl">Перетащи фото сюда</span>
+        <span className="text-sm opacity-60">или нажми, чтобы выбрать · до {MAX_PHOTOS}</span>
+      </LiquidGlass>
+      <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+      {urls.length > 0 && (
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+          {urls.map((u, i) => (
+            <motion.div key={u} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="group relative aspect-[4/5] overflow-hidden rounded-xl">
+              <img src={u} alt="" className="h-full w-full object-cover" />
+              <button
+                onClick={() => onChange(photos.filter((_, j) => j !== i))}
+                className="absolute right-1 top-1 rounded-full bg-black/50 px-2 text-sm opacity-80 hover:opacity-100"
+                aria-label="Убрать фото"
+              >
+                ×
+              </button>
+            </motion.div>
+          ))}
         </div>
       )}
-    </section>
+    </div>
+  );
+}
+
+function SongPicker({ song, onPick }: { song: SongRef | null; onPick: (s: SongRef, file?: File) => void }) {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SongRef[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [playing, setPlaying] = useState<string | null>(null);
+  const audio = useRef<HTMLAudioElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const find = async () => {
+    if (!query.trim()) return;
+    setLoading(true);
+    const r = isLink(query) ? await resolveSongLink(query) : await searchSongs(query);
+    setResults(r);
+    setLoading(false);
+    if (isLink(query) && r[0]) onPick(r[0]);
+  };
+
+  const toggle = (s: SongRef) => {
+    const src = previewSrc(s);
+    const a = audio.current;
+    if (!a || !src) return;
+    if (playing === src) { a.pause(); setPlaying(null); return; }
+    a.src = src;
+    a.play().then(() => setPlaying(src)).catch(() => setPlaying(null));
+  };
+
+  useEffect(() => () => audio.current?.pause(), []);
+
+  return (
+    <div className="space-y-5">
+      <LiquidGlass radius={999} depth={22} className="flex items-center gap-2 p-1.5 pl-5">
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && find()}
+          placeholder="Исполнитель и название — или ссылка Spotify / Apple Music / YouTube"
+          className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-white/35"
+        />
+        <GlassButton onClick={find} className="shrink-0 px-5 py-2">{loading ? '…' : 'Найти'}</GlassButton>
+      </LiquidGlass>
+
+      {results.length > 0 && (
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {results.map((s) => {
+            const selected = song?.previewUrl === s.previewUrl && song?.title === s.title;
+            const src = previewSrc(s);
+            return (
+              <li key={`${s.artist}-${s.title}-${s.previewUrl}`}>
+                <LiquidGlass
+                  radius={18}
+                  depth={16}
+                  interactive
+                  tint={selected ? 'rgba(255,255,255,0.18)' : undefined}
+                  className="flex items-center gap-3 p-2"
+                >
+                  <button onClick={() => toggle(s)} className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg" aria-label="Послушать">
+                    {s.artworkUrl && <img src={s.artworkUrl} alt="" className="h-full w-full object-cover" />}
+                    <span className="absolute inset-0 grid place-items-center bg-black/30 text-lg">{playing === src ? '❚❚' : '▶'}</span>
+                  </button>
+                  <button onClick={() => onPick(s)} className="min-w-0 flex-1 text-left">
+                    <span className="block truncate">{s.title}</span>
+                    <span className="block truncate text-sm opacity-60">{s.artist} · {s.year ?? '—'} · {s.genre ?? ''}</span>
+                  </button>
+                  {selected && <span className="pr-2 text-sm">✓</span>}
+                </LiquidGlass>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3 text-sm opacity-70">
+        <span>или свой файл</span>
+        <button onClick={() => fileInput.current?.click()} className="underline underline-offset-4">выбрать аудио</button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="audio/*"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onPick({ title: f.name.replace(/\.[^.]+$/, ''), artist: '', source: 'file' }, f);
+          }}
+        />
+      </div>
+
+      {song && (
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="font-display text-2xl italic">
+          ♪ {song.title}{song.artist && ` — ${song.artist}`}
+        </motion.p>
+      )}
+      <audio ref={audio} onEnded={() => setPlaying(null)} />
+    </div>
+  );
+}
+
+/** Breathing glass orb; the day's palette blooms inside once it is known. */
+function Assembling({ palette }: { palette?: string[] }) {
+  return (
+    <div className="relative h-56 w-56">
+      <motion.div
+        className="absolute inset-0"
+        animate={{ scale: [1, 1.06, 1] }}
+        transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <LiquidGlass radius={999} depth={50} className="h-full w-full" />
+      </motion.div>
+      <div className="absolute inset-6 overflow-hidden rounded-full">
+        {(palette ?? ['#ffffff22', '#ffffff11', '#ffffff18']).slice(0, 4).map((c, i) => (
+          <motion.span
+            key={`${c}-${i}`}
+            className="absolute h-2/3 w-2/3 rounded-full blur-2xl"
+            style={{ background: c, left: `${[5, 35, 15, 40][i]}%`, top: `${[10, 25, 45, 5][i]}%` }}
+            initial={{ opacity: 0, scale: 0.4 }}
+            animate={{ opacity: palette ? 0.85 : 0.4, scale: [0.9, 1.15, 0.9], rotate: [0, 40, 0] }}
+            transition={{ opacity: { duration: 1.2, delay: i * 0.25 }, scale: { duration: 5 + i, repeat: Infinity }, rotate: { duration: 9 + i, repeat: Infinity } }}
+          />
+        ))}
+      </div>
+    </div>
   );
 }

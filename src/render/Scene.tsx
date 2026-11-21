@@ -79,6 +79,8 @@ export function Scene({ day, sound = true, onEngine, onFps, className = '' }: Pr
   // caption speed follows the song: faster songs write faster
   const charDelay = Math.min(0.09, Math.max(0.03, 30 / (tokens.pulseBpm * 12)));
   const chars = [...(day.caption || '')];
+  // keep the caption inside its band: long lines get a smaller hand
+  const captionScale = CAPTION_SIZE[tokens.captionFont] * (chars.length > 34 ? Math.max(0.74, 34 / chars.length) : 1);
 
   return (
     <div
@@ -99,7 +101,7 @@ export function Scene({ day, sound = true, onEngine, onFps, className = '' }: Pr
 
       <div
         className="pointer-events-none absolute inset-x-[6%] bottom-[3%] leading-[1.05]"
-        style={{ fontFamily: CAPTION_FONT[tokens.captionFont], fontSize: `min(${6.2 * CAPTION_SIZE[tokens.captionFont]}cqw, ${38 * CAPTION_SIZE[tokens.captionFont]}px)` }}
+        style={{ fontFamily: CAPTION_FONT[tokens.captionFont], fontSize: `min(${6.2 * captionScale}cqw, ${38 * captionScale}px)` }}
       >
         {ready &&
           chars.map((ch, i) => (
