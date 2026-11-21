@@ -27,13 +27,18 @@ const set = (q: Quota | null) => {
   listeners.forEach((l) => l());
 };
 
-export async function refreshQuota(): Promise<void> {
+export async function refreshQuota(fresh = false): Promise<Quota | null> {
   try {
-    const r = await authFetch('/api/quota');
-    if (r.ok) set((await r.json()) as Quota);
+    const r = await authFetch(fresh ? '/api/quota?fresh=1' : '/api/quota');
+    if (r.ok) {
+      const q = (await r.json()) as Quota;
+      set(q);
+      return q;
+    }
   } catch {
     /* offline: keep the last value */
   }
+  return current;
 }
 
 export const setQuota = (q: Quota | undefined) => q && set(q);

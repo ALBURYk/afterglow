@@ -22,7 +22,7 @@ export type Transition = 'crossfade' | 'cut' | 'dissolve' | 'wipe' | 'bounce';
 export type GrainType = 'none' | 'fine' | 'film16' | 'film35' | 'paper';
 
 /** Pro season effect layered over the scene — chosen by the rules, like everything else. */
-export type ParticleKind = 'none' | 'snow' | 'leaves' | 'petals' | 'motes' | 'fireflies';
+export type ParticleKind = 'none' | 'snow' | 'leaves' | 'petals' | 'motes' | 'fireflies' | 'rain' | 'stars' | 'confetti' | 'bokeh' | 'sunrays';
 
 export type CaptionFont = 'caveat' | 'marck' | 'amatic' | 'neucha';
 

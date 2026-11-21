@@ -33,6 +33,13 @@ export const es: Partial<Dict> = {
   'pro.youArePro': 'Tienes Pro ✦',
   'pro.soon': 'Los pagos se abren muy pronto. Mientras tanto, Pro se activa por invitación para el equipo y los primeros usuarios.',
   'pro.after': 'Después del {date} el precio es {full} al mes.',
+  'suggest.title': 'Afterglow para ti',
+  'suggest.why': 'Para un día {v} y {e}, al estilo «{style}»',
+  'suggest.loading': 'escuchando tu día…',
+  'suggest.empty': 'Ahora no hay sugerencias — prueba la búsqueda.',
+  'pro.thanks': 'Bienvenido a Pro ✦ ¡Gracias!',
+  'pro.manage': 'Gestionar suscripción',
+  'pro.canceled': 'Pago cancelado — no se cobró nada.',
   'footer.made': 'HECHO POR',
 
   'new.step.text': 'Texto',

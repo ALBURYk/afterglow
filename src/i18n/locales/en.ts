@@ -35,6 +35,13 @@ export const en = {
   'pro.youArePro': 'You have Pro ✦',
   'pro.soon': 'Payments open very soon. Until then Pro is turned on by invitation for the team and early users.',
   'pro.after': 'After {date} the price is {full} per month.',
+  'suggest.title': 'Afterglow for you',
+  'suggest.why': 'For a {v}, {e} day — in the spirit of “{style}”',
+  'suggest.loading': 'listening to your day…',
+  'suggest.empty': 'No suggestions right now — try search.',
+  'pro.thanks': 'Welcome to Pro ✦ Thank you!',
+  'pro.manage': 'Manage subscription',
+  'pro.canceled': 'Payment canceled — nothing was charged.',
   'footer.made': 'MADE BY',
 
   // new day

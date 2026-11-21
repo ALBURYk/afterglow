@@ -113,12 +113,20 @@ describe('voice-over follows the day', () => {
 });
 
 describe('season effect (Pro)', () => {
-  it('follows season and time of day', () => {
+  it('follows season, time of day and the mood', () => {
     const by = Object.fromEntries(FIXTURES.map((f) => [f.id, run(f).tokens.particles]));
     expect(by['autumn-park']).toBe('leaves');
     expect(by['office-night']).toBe('snow');
-    expect(by.birthday).toBe('petals');
+    expect(by.birthday).toBe('confetti');
     expect(by['beach-friends']).toBe('fireflies');
+  });
+  it('reads rain and city lights from the words of the day', async () => {
+    const { particlesFor } = await import('./rules');
+    const m: MoodVector = { valence: 0.5, energy: 0.3, warmth: 0.5, intimacy: 0.5, tempo: 0.3, major: true, timeOfDay: 'night', season: 'summer' };
+    expect(particlesFor(m, 'Шёл дождь весь вечер')).toBe('rain');
+    expect(particlesFor(m, 'walked through the city lights')).toBe('bokeh');
+    expect(particlesFor(m, '')).toBe('stars');
+    expect(particlesFor({ ...m, timeOfDay: 'morning' }, '')).toBe('sunrays');
   });
 });
 
@@ -172,5 +180,17 @@ describe('explain in every language', async () => {
         expect(r).not.toMatch(/\{\w+\}|ex\.|style\./);
       });
     }
+  });
+});
+
+describe('song suggestions', async () => {
+  const { suggestionQueries } = await import('../analysis/suggest');
+  it('follow the mode of the day and are stable for the same text', () => {
+    const base: MoodVector = { valence: 0.85, energy: 0.8, warmth: 0.6, intimacy: 0.8, tempo: 0.5, major: true, timeOfDay: 'evening', season: 'summer' };
+    const a = suggestionQueries(base, 'birthday with friends');
+    expect(a.style).toBe('collage');
+    expect(a.queries).toHaveLength(4);
+    expect(suggestionQueries(base, 'birthday with friends')).toEqual(a);
+    expect(suggestionQueries({ ...base, valence: 0.2, energy: 0.2 }, 'x').style).toBe('film');
   });
 });

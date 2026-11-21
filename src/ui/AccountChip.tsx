@@ -9,7 +9,7 @@ export function AccountChip() {
   if (!authEnabled) return null;
   if (!user)
     return (
-      <button onClick={() => requestAuth('manual').then(refreshQuota)} className="rounded-full px-3 py-2 opacity-70 transition hover:opacity-100 sm:px-4">
+      <button onClick={() => requestAuth('manual').then(() => refreshQuota())} className="rounded-full px-3 py-2 opacity-70 transition hover:opacity-100 sm:px-4">
         {t('nav.signin')}
       </button>
     );

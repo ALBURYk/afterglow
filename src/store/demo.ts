@@ -33,7 +33,12 @@ export function ensureDemoDays(): Promise<number> {
       const photos = await Promise.all(d.photos.map((u) => fetch(u).then((r) => r.blob())));
       const photo = await analyzePhotos(photos);
       const mood = mergeMood(text, photo, d.music);
-      const tokens = deriveTokens(mood, { photoPalette: photo.palette, songYear: d.song.year, songGenre: d.song.genre });
+      const tokens = deriveTokens(mood, {
+        photoPalette: photo.palette,
+        songYear: d.song.year,
+        songGenre: d.song.genre,
+        keywords: [d.text, ...text.places, ...text.keyDetails].join(' '),
+      });
       const day: DayEntry = {
         id: d.id,
         date: d.date,

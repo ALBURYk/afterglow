@@ -22,7 +22,7 @@ void main() { vUv = uv; gl_Position = vec4(position, 0.0, 1.0); }
 const TRANSITION_ID: Record<Transition, number> = { crossfade: 0, dissolve: 1, cut: 2, wipe: 3, bounce: 4 };
 /** share of the frame spent transitioning */
 const TRANSITION_SHARE: Record<Transition, number> = { crossfade: 0.4, dissolve: 0.3, cut: 0.04, wipe: 0.22, bounce: 0.1 };
-const PARTICLE_ID: Record<ParticleKind, number> = { none: 0, snow: 1, leaves: 2, petals: 3, motes: 4, fireflies: 5 };
+const PARTICLE_ID: Record<ParticleKind, number> = { none: 0, snow: 1, leaves: 2, petals: 3, motes: 4, fireflies: 5, rain: 6, stars: 7, confetti: 8, bokeh: 9, sunrays: 10 };
 const GRAIN_ID: Record<GrainType, number> = { none: 0, fine: 1, film16: 2, film35: 3, paper: 4 };
 const MAX_TEX = 1600;
 

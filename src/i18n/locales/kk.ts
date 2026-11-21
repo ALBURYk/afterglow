@@ -33,6 +33,13 @@ export const kk: Partial<Dict> = {
   'pro.youArePro': 'Сенде Pro бар ✦',
   'pro.soon': 'Төлем жақында ашылады. Әзірге Pro шақыру бойынша — командаға және алғашқы пайдаланушыларға қосылады.',
   'pro.after': '{date} кейін баға — айына {full}.',
+  'suggest.title': 'Afterglow саған',
+  'suggest.why': '{v}, {e} күнге — «{style}» рухында',
+  'suggest.loading': 'күніңе құлақ салып жатырмын…',
+  'suggest.empty': 'Қазір таңдау шықпады — іздеуді қолданып көр.',
+  'pro.thanks': 'Pro-ға қош келдің ✦ Рақмет!',
+  'pro.manage': 'Жазылымды басқару',
+  'pro.canceled': 'Төлем тоқтатылды — ақша алынған жоқ.',
   'footer.made': 'ЖАСАҒАН',
 
   'new.step.text': 'Мәтін',

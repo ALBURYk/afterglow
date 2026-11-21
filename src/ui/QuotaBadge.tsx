@@ -20,7 +20,7 @@ export function QuotaBadge({ className = '' }: { className?: string }) {
       {!q.signedIn && authEnabled && (
         <>
           {' · '}
-          <button onClick={() => requestAuth('manual').then(refreshQuota)} className="underline underline-offset-4">
+          <button onClick={() => requestAuth('manual').then(() => refreshQuota())} className="underline underline-offset-4">
             {t('quota.more', { n: LIMIT_USER })}
           </button>
         </>

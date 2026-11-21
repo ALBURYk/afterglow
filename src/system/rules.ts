@@ -8,6 +8,8 @@ export type RuleContext = {
   photoPalette: Hex[];
   songYear?: number;
   songGenre?: string;
+  /** words of the entry (text, places, details) — only for what hangs in the air: rain, city lights */
+  keywords?: string;
 };
 
 const WARM_HUE = 35; // amber
@@ -60,12 +62,22 @@ export function voiceFor(m: MoodVector): VoiceProfile {
 }
 
 /** Season effect: what hangs in the air of that day (rendered for Pro). */
-export function particlesFor(m: MoodVector): ParticleKind {
-  if (m.season === 'winter') return 'snow';
+const RAIN = /дожд|ливн|\brain|lluv|pluie|pleut|regen|chuva|жаңбыр/i;
+const SNOW = /снег|снеж|\bsnow|nieve|neige|schnee|\bneve\b/i;
+const CITY = /город|огн|офис|улиц|неон|фонар|\bcity|lights|office|street|neon|ciudad|ville|stadt|cidade|қала/i;
+
+export function particlesFor(m: MoodVector, keywords = ''): ParticleKind {
+  const dark = m.timeOfDay === 'evening' || m.timeOfDay === 'night';
+  if (RAIN.test(keywords)) return 'rain';
+  if (SNOW.test(keywords) || m.season === 'winter') return 'snow';
+  if (m.valence > 0.75 && m.energy > 0.65) return 'confetti'; // a celebration
+  if (dark && CITY.test(keywords)) return 'bokeh'; // city lights out of focus
+  if (m.timeOfDay === 'night') return 'stars';
   if (m.season === 'autumn') return 'leaves';
   if (m.season === 'spring') return 'petals';
-  // summer: fireflies after dark, warm dust motes in daylight
-  return m.timeOfDay === 'evening' || m.timeOfDay === 'night' ? 'fireflies' : 'motes';
+  if (m.timeOfDay === 'evening') return 'fireflies';
+  if (m.timeOfDay === 'morning' || m.warmth > 0.65) return 'sunrays';
+  return 'motes';
 }
 
 /** How far (deg) and toward which pole the palette hue is pulled. Warmth only — never valence. */
@@ -147,7 +159,7 @@ export function deriveTokens(m: MoodVector, ctx: RuleContext): DesignTokens {
     saturation: round(saturation),
     captionFont: captionFontFor(ctx.songYear, ctx.songGenre),
     voice: { ...voiceFor(m), rate: round(voiceFor(m).rate) },
-    particles: particlesFor(m),
+    particles: particlesFor(m, ctx.keywords),
   };
 }
 

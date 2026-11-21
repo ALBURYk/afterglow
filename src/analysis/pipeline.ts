@@ -27,7 +27,12 @@ export async function buildDay(input: DayInput, onStep?: BuildProgress): Promise
 
   onStep?.('rules');
   const mood = mergeMood(text, photo, music);
-  const ctx = { photoPalette: photo.palette, songYear: input.song.year, songGenre: input.song.genre };
+  const ctx = {
+    photoPalette: photo.palette,
+    songYear: input.song.year,
+    songGenre: input.song.genre,
+    keywords: [input.text, ...text.places, ...text.keyDetails].join(' '),
+  };
   const tokens = deriveTokens(mood, ctx);
   const reasons = explain(tokens, mood, ctx);
 

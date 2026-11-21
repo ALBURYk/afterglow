@@ -1,14 +1,16 @@
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useT, type Key } from '../i18n';
-import { authEnabled, requestAuth, useUser } from '../store/auth';
+import { authEnabled, authFetch, requestAuth, useUser } from '../store/auth';
+import { LAUNCH_ENDS_ISO, PRO_FULL_PRICE_CENTS, PRO_PRICE_CENTS } from '../shared/pricing';
 import { PLAN_LIMITS, refreshQuota, usePlan } from '../store/quota';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 
 // Launch offer: honest only while the full price really applies after this date.
-const PRICE = 9.49;
-const FULL_PRICE = 18.99;
-const LAUNCH_ENDS = new Date('2026-12-31T23:59:59+05:00');
+const PRICE = PRO_PRICE_CENTS / 100;
+const FULL_PRICE = PRO_FULL_PRICE_CENTS / 100;
+const LAUNCH_ENDS = new Date(LAUNCH_ENDS_ISO);
 
 const money = (n: number, locale: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(n);
 
@@ -31,13 +33,36 @@ function Feature({ children, accent }: { children: React.ReactNode; accent?: boo
   );
 }
 
-/** Free vs Pro. Payments come later; until then Pro is enabled by invitation (PRO_EMAILS). */
+/** Free vs Pro. Pay with Stripe Checkout (card entered on Stripe, never here); Pro = active subscription or invitation. */
 export function Pro() {
   const t = useT();
   const plan = usePlan();
   const user = useUser();
   const left = useCountdown(LAUNCH_ENDS);
   const [soon, setSoon] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [thanks, setThanks] = useState(false);
+
+  // back from Stripe: ask the server (and Stripe) again until Pro is on
+  useEffect(() => {
+    if (params.get('paid') !== '1') return;
+    let alive = true;
+    (async () => {
+      for (let i = 0; i < 6 && alive; i++) {
+        const q = await refreshQuota(true);
+        if (q?.plan === 'pro') {
+          setThanks(true);
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 2000));
+      }
+      if (alive) setParams({}, { replace: true });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [params, setParams]);
   const L = PLAN_LIMITS;
   const date = LAUNCH_ENDS.toLocaleDateString(t.locale, { day: 'numeric', month: 'long' });
   const price = left.over ? FULL_PRICE : PRICE;
@@ -47,7 +72,25 @@ export function Pro() {
       await requestAuth('manual');
       await refreshQuota();
     }
-    setSoon(true);
+    setBusy(true);
+    try {
+      const r = await authFetch('/api/checkout', { method: 'POST' });
+      const body = (await r.json().catch(() => ({}))) as { url?: string };
+      if (r.ok && body.url) {
+        window.location.href = body.url; // Stripe Checkout
+        return;
+      }
+      if (r.status === 401) void requestAuth('manual');
+      setSoon(true); // payments not configured yet, or unavailable
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const manage = async () => {
+    const r = await authFetch('/api/portal', { method: 'POST' });
+    const body = (await r.json().catch(() => ({}))) as { url?: string };
+    if (body.url) window.location.href = body.url;
   };
 
   const k = (key: string, vars?: Record<string, string | number>) => t(key as Key, vars);
@@ -107,12 +150,18 @@ export function Pro() {
             <Feature>{k('pro.f.everything')}</Feature>
           </ul>
           {plan === 'pro' ? (
-            <p className="text-center font-display text-xl">{k('pro.youArePro')}</p>
+            <div className="space-y-2 text-center">
+              <p className="font-display text-xl">{thanks ? k('pro.thanks') : k('pro.youArePro')}</p>
+              <button onClick={manage} className="text-sm underline underline-offset-4 opacity-70 hover:opacity-100">
+                {k('pro.manage')}
+              </button>
+            </div>
           ) : (
-            <GlassButton onClick={getPro} className="w-full font-medium">
-              {k('pro.cta', { price: money(price, t.locale) })}
+            <GlassButton onClick={getPro} disabled={busy} className="w-full font-medium">
+              {busy ? '…' : k('pro.cta', { price: money(price, t.locale) })}
             </GlassButton>
           )}
+          {params.get('canceled') === '1' && plan !== 'pro' && <p className="text-center text-sm opacity-70">{k('pro.canceled')}</p>}
           {soon && plan !== 'pro' && (
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-sm leading-relaxed opacity-80">
               {k('pro.soon')}

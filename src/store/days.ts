@@ -5,7 +5,8 @@ import { deriveTokens, type RuleContext } from '../system/rules';
 import type { Lang } from '../i18n/core';
 import type { DayEntry } from '../types';
 
-export const ruleContext = (day: Pick<DayEntry, 'analysis' | 'song'>): RuleContext => ({
+export const ruleContext = (day: Pick<DayEntry, 'analysis' | 'song' | 'text'>): RuleContext => ({
+  keywords: [day.text, ...day.analysis.text.places, ...day.analysis.text.keyDetails].join(' '),
   photoPalette: day.analysis.photo.palette,
   songYear: day.song.year,
   songGenre: day.song.genre,

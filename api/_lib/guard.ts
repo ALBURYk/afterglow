@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { hasActivePro } from './stripe.js';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 
@@ -35,7 +36,7 @@ function clientIp(req: VercelRequest): string {
 
 const hash = (s: string) => createHash('sha256').update(`afterglow:${s}`).digest('hex').slice(0, 16);
 
-export async function identify(req: VercelRequest): Promise<Identity> {
+export async function identify(req: VercelRequest, opts: { fresh?: boolean } = {}): Promise<Identity> {
   const auth = req.headers.authorization;
   const clientId = process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID;
   if (auth?.startsWith('Bearer ') && clientId) {
@@ -46,7 +47,9 @@ export async function identify(req: VercelRequest): Promise<Identity> {
       });
       if (payload.sub) {
         const email = String(payload.email ?? '').toLowerCase();
-        const plan: Plan = payload.email_verified && proEmails().has(email) ? 'pro' : 'free';
+        // Pro: invited e-mail, or an active Stripe subscription on this verified e-mail
+        const pro = !!payload.email_verified && (proEmails().has(email) || (await hasActivePro(email, opts.fresh)));
+        const plan: Plan = pro ? 'pro' : 'free';
         return { key: `u:${hash(String(payload.sub))}`, signedIn: true, plan, email, name: payload.name as string };
       }
     } catch {

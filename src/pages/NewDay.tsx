@@ -7,6 +7,7 @@ import { requestAuth } from '../store/auth';
 import { saveDay } from '../store/db';
 import { PLAN_LIMITS, QuotaError, refreshQuota, usePlan } from '../store/quota';
 import { QuotaBadge } from '../ui/QuotaBadge';
+import { SongSuggestions } from '../ui/SongSuggestions';
 import type { DayEntry, SongRef } from '../types';
 import { useT, type Key } from '../i18n';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
@@ -55,7 +56,7 @@ export function NewDay() {
       setStep(2);
       if (e instanceof QuotaError) {
         setError(t('new.error.quota'));
-        void requestAuth('quota').then(refreshQuota);
+        void requestAuth('quota').then(() => refreshQuota());
         return;
       }
       console.warn('build: failed', (e as Error).message);
@@ -64,7 +65,7 @@ export function NewDay() {
   };
 
   return (
-    <section className="mx-auto max-w-3xl">
+    <section className={`mx-auto ${step === 2 ? 'max-w-4xl' : 'max-w-3xl'}`}>
       {step < 3 && (
         <ol className="mb-10 flex items-center gap-2 whitespace-nowrap text-[10px] uppercase tracking-[0.2em] sm:gap-3 sm:text-xs sm:tracking-[0.25em]">
           {STEPS.map((s, i) => (
@@ -118,7 +119,10 @@ export function NewDay() {
         {step === 2 && (
           <motion.div key="song" {...page} className="space-y-8">
             <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">{t('new.song.title')}</h1>
-            <SongPicker song={song} onPick={(s, f) => { setSong(s); setSongFile(f); }} />
+            <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_17rem]">
+              <SongPicker song={song} onPick={(s, f) => { setSong(s); setSongFile(f); }} />
+              <SongSuggestions text={text} photos={photos} selected={song} onPick={(s) => { setSong(s); setSongFile(undefined); }} />
+            </div>
             {error && <p className="text-sm text-red-300">{error}</p>}
             <QuotaBadge />
             <div className="flex justify-between">

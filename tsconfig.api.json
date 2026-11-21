@@ -24,6 +24,7 @@
     "api",
     "src/analysis/heuristic.ts",
     "src/analysis/schema.ts",
-    "src/types.ts"
+    "src/types.ts",
+    "src/shared"
   ]
 }

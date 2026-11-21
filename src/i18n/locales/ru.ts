@@ -33,6 +33,13 @@ export const ru: Partial<Dict> = {
   'pro.youArePro': 'У тебя Pro ✦',
   'pro.soon': 'Оплата откроется совсем скоро. А пока Pro включаем по приглашению — команде и первым пользователям.',
   'pro.after': 'После {date} цена — {full} в месяц.',
+  'suggest.title': 'Afterglow для тебя',
+  'suggest.why': 'Для {v}, {e} дня — в духе «{style}»',
+  'suggest.loading': 'вслушиваюсь в твой день…',
+  'suggest.empty': 'Сейчас подобрать не вышло — попробуй поиск.',
+  'pro.thanks': 'Добро пожаловать в Pro ✦ Спасибо!',
+  'pro.manage': 'Управлять подпиской',
+  'pro.canceled': 'Оплата отменена — деньги не списаны.',
   'footer.made': 'СДЕЛАНО BY',
 
   'new.step.text': 'Текст',
