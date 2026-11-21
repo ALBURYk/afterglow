@@ -2,6 +2,7 @@
 // browser speech synthesis as the last fallback so «Послушать» always works.
 import { getLang, localeOf } from '../i18n';
 import { authFetch } from '../store/auth';
+import { pushVoice } from '../store/cloud';
 import { db } from '../store/db';
 import type { DayEntry, VoiceProfile } from '../types';
 
@@ -57,7 +58,10 @@ export async function getVoice(day: Voiced): Promise<Blob | null> {
   }
   if (day.voice) return day.voice;
   const blob = await fetchTts(day);
-  if (blob) await db.days.update(day.id, { voice: blob }).catch(() => undefined);
+  if (blob) {
+    await db.days.update(day.id, { voice: blob }).catch(() => undefined);
+    void pushVoice(day.id, blob);
+  }
   return blob;
 }
 

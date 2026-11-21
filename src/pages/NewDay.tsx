@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { isLink, previewSrc, resolveSongLink, searchSongs } from '../analysis/music';
 import { buildDay } from '../analysis/pipeline';
 import { requestAuth } from '../store/auth';
+import { pushDay } from '../store/cloud';
 import { saveDay } from '../store/db';
 import { PLAN_LIMITS, QuotaError, refreshQuota, usePlan } from '../store/quota';
 import { QuotaBadge } from '../ui/QuotaBadge';
@@ -49,6 +50,7 @@ export function NewDay() {
       setPhase('save');
       setBuilt(day);
       await saveDay(day);
+      void pushDay(day); // background: the diary follows the account to other devices
       // let the "assembling" moment breathe before opening the day
       const wait = Math.max(2200, 4200 - (performance.now() - started));
       setTimeout(() => navigate(`/day/${day.id}`, { state: { fresh: true } }), wait);

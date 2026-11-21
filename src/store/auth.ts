@@ -2,6 +2,7 @@
 // The ID token is sent to our API, which verifies it and gives signed-in users a larger daily limit.
 import { useSyncExternalStore } from 'react';
 import { getLang } from '../i18n';
+import { cloudSignIn, cloudSignOut } from './cloud';
 
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || '';
 export const authEnabled = !!GOOGLE_CLIENT_ID;
@@ -53,6 +54,7 @@ function setToken(token: string | null) {
   store.user = token ? decode(token) : null;
   safe(() => (token ? localStorage.setItem(TOKEN_KEY, token) : localStorage.removeItem(TOKEN_KEY)), undefined);
   emit();
+  if (token) void cloudSignIn(token); // same Google token opens the cloud diary
   if (token && store.gate) {
     store.gate.resolve();
     store.gate = null;
@@ -114,6 +116,7 @@ export async function renderGoogleButton(el: HTMLElement) {
 
 export function signOut() {
   window.google?.accounts.id.disableAutoSelect();
+  void cloudSignOut();
   setToken(null);
 }
 

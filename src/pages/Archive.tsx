@@ -5,6 +5,7 @@ import { renderCover } from '../render/cover';
 import { db } from '../store/db';
 import { localize, withCurrentRules, tokensKey } from '../store/days';
 import { ensureDemoDays } from '../store/demo';
+import { SYNC_EVENT } from '../store/cloud';
 import type { DayEntry } from '../types';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 import { useT } from '../i18n';
@@ -16,6 +17,12 @@ const fmtDate = (iso: string, locale: string) => new Date(`${iso}T12:00:00`).toL
 
 function useDays() {
   const [days, setDays] = useState<DayEntry[] | null>(null);
+  const [rev, setRev] = useState(0);
+  useEffect(() => {
+    const bump = () => setRev((r) => r + 1);
+    window.addEventListener(SYNC_EVENT, bump);
+    return () => window.removeEventListener(SYNC_EVENT, bump);
+  }, []);
   const [covers, setCovers] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -48,7 +55,7 @@ function useDays() {
       alive = false;
       urls.forEach(URL.revokeObjectURL);
     };
-  }, []);
+  }, [rev]);
 
   return { days, covers };
 }
