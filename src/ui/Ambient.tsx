@@ -1,5 +1,6 @@
 // Slow drifting light behind the interface — gives the glass something to refract.
-export function Ambient({ colors = ['#7a4b2a', '#2b3f66', '#6b2f4f'] }: { colors?: string[] }) {
+// Orb colors come from the theme (deep tones on dark, bright pastels on light), unless passed explicitly.
+export function Ambient({ colors = ['var(--orb-a)', 'var(--orb-b)', 'var(--orb-c)'] }: { colors?: string[] }) {
   const [a, b, c] = colors;
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--bg)]">
