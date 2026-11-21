@@ -1,6 +1,7 @@
 // Soft Google sign-in (Google Identity Services). Optional: without VITE_GOOGLE_CLIENT_ID the site works as guest-only.
 // The ID token is sent to our API, which verifies it and gives signed-in users a larger daily limit.
 import { useSyncExternalStore } from 'react';
+import { getLang } from '../i18n';
 
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || '';
 export const authEnabled = !!GOOGLE_CLIENT_ID;
@@ -108,7 +109,7 @@ export function authFetch(input: string, init: RequestInit = {}): Promise<Respon
 
 export async function renderGoogleButton(el: HTMLElement) {
   const g = await loadGoogle();
-  g?.renderButton(el, { theme: document.documentElement.dataset.theme === 'light' ? 'outline' : 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ru', width: 280 });
+  g?.renderButton(el, { theme: document.documentElement.dataset.theme === 'light' ? 'outline' : 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: getLang(), width: 280 });
 }
 
 export function signOut() {
