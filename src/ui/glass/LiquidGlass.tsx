@@ -58,6 +58,8 @@ type Props<T extends ElementType> = {
   /** subtle tint under the content, e.g. the day's color */
   tint?: string;
   interactive?: boolean;
+  /** extra frosting (px of blur) for panels with long text */
+  frost?: number;
 } & Omit<React.ComponentPropsWithoutRef<T>, 'as' | 'children' | 'className' | 'style'>;
 
 export function LiquidGlass<T extends ElementType = 'div'>({
@@ -69,6 +71,7 @@ export function LiquidGlass<T extends ElementType = 'div'>({
   depth = 38,
   tint = 'rgba(255,255,255,0.06)',
   interactive = false,
+  frost = 1.5,
   ...rest
 }: Props<T>) {
   const Tag = (as ?? 'div') as ElementType;
@@ -98,7 +101,7 @@ export function LiquidGlass<T extends ElementType = 'div'>({
     e.currentTarget.style.setProperty('--lg-y', `${((e.clientY - r.top) / r.height) * 100}%`);
   };
 
-  const backdrop = map ? `url(#lg-${id}) blur(1.5px) saturate(170%) brightness(1.05)` : 'blur(18px) saturate(170%)';
+  const backdrop = map ? `url(#lg-${id}) blur(${frost}px) saturate(170%) brightness(1.05)` : `blur(${Math.max(18, frost)}px) saturate(170%)`;
 
   return (
     <Tag

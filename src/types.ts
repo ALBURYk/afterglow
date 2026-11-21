@@ -107,5 +107,7 @@ export type DayEntry = {
   title: string;
   caption: string;
   voice?: Blob; // cached TTS mp3
+  cover?: Blob; // still frame of the scene for the archive
+  coverKey?: string; // tokens the cover was rendered with
   isDemo?: boolean;
 };

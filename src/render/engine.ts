@@ -51,6 +51,8 @@ export type EngineOptions = {
   photos: Photo[];
   /** audio clock, if the song is playing */
   audio?: () => HTMLMediaElement | null;
+  /** render a single still frame at this time (s) instead of animating */
+  still?: number;
 };
 
 export class SceneEngine {
@@ -139,7 +141,15 @@ export class SceneEngine {
     this.ro.observe(opts.container);
     this.resize();
     this.loop = this.loop.bind(this);
-    this.raf = requestAnimationFrame(this.loop);
+    if (opts.still !== undefined) this.renderAt(opts.still, opts.still);
+    else this.raf = requestAnimationFrame(this.loop);
+  }
+
+  /** Time (s) of a calm, fully drawn frame for covers: inside the first frame, outside transitions. */
+  static coverTime(tokens: DesignTokens): number {
+    const cut = tokens.cutRateSec;
+    const calm = cut * (1 - TRANSITION_SHARE[tokens.transition]) * 0.9;
+    return tokens.style === 'zen' ? Math.min(7.5, calm) : Math.min(cut * 0.35, calm);
   }
 
   /** Deterministic crop for frame k: offset & zoom from the day seed. */
@@ -171,10 +181,12 @@ export class SceneEngine {
 
   private loop() {
     this.raf = requestAnimationFrame(this.loop);
+    this.renderAt((performance.now() - this.t0) / 1000, this.clock());
+  }
+
+  private renderAt(wall: number, t: number) {
     const tk = this.opts.tokens;
     const u = this.program.uniforms;
-    const wall = (performance.now() - this.t0) / 1000;
-    const t = this.clock();
 
     // beat
     const beats = (t * tk.pulseBpm) / 60;
