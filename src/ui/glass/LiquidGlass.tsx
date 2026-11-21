@@ -69,7 +69,7 @@ export function LiquidGlass<T extends ElementType = 'div'>({
   style,
   radius = 28,
   depth = 38,
-  tint = 'rgba(255,255,255,0.06)',
+  tint,
   interactive = false,
   frost = 1.5,
   ...rest

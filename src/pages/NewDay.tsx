@@ -76,7 +76,7 @@ export function NewDay() {
               >
                 {String(i + 1).padStart(2, '0')} · {t(s)}
               </button>
-              {i < STEPS.length - 1 && <span className="h-px w-4 bg-white/20 sm:w-8" />}
+              {i < STEPS.length - 1 && <span className="h-px w-4 bg-fg/20 sm:w-8" />}
             </li>
           ))}
         </ol>
@@ -92,12 +92,12 @@ export function NewDay() {
               onChange={(e) => setText(e.target.value)}
               rows={6}
               placeholder={t('new.placeholder')}
-              className="w-full resize-none bg-transparent font-display text-2xl leading-snug outline-none placeholder:text-white/25 sm:text-3xl"
+              className="w-full resize-none bg-transparent font-display text-2xl leading-snug outline-none placeholder:text-fg/25 sm:text-3xl"
             />
             <div className="flex flex-wrap items-center justify-between gap-4">
               <label className="text-sm opacity-60">
                 {t('new.date')}{' '}
-                <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} className="bg-transparent outline-none [color-scheme:dark]" />
+                <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} className="bg-transparent outline-none" />
               </label>
               <GlassButton disabled={text.trim().length < 10} onClick={() => setStep(1)}>{t('new.next')}</GlassButton>
             </div>
@@ -171,7 +171,7 @@ function PhotoDrop({ photos, onChange }: { photos: File[]; onChange: (f: File[])
         onDragLeave={() => setOver(false)}
         onDrop={(e: React.DragEvent) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}
         className={`flex h-48 w-full flex-col items-center justify-center gap-2 transition ${over ? 'scale-[1.01]' : ''}`}
-        tint={over ? 'rgba(255,255,255,0.16)' : undefined}
+        tint={over ? 'var(--glass-hi)' : undefined}
       >
         <span className="font-display text-2xl">{t('new.drop.title')}</span>
         <span className="text-sm opacity-60">{t('new.drop.hint', { n: MAX_PHOTOS })}</span>
@@ -234,7 +234,7 @@ function SongPicker({ song, onPick }: { song: SongRef | null; onPick: (s: SongRe
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && find()}
           placeholder={t('new.song.placeholder')}
-          className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-white/35"
+          className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-fg/35"
         />
         <GlassButton onClick={find} className="shrink-0 px-5 py-2">{loading ? '…' : t('new.song.find')}</GlassButton>
       </LiquidGlass>
@@ -250,7 +250,7 @@ function SongPicker({ song, onPick }: { song: SongRef | null; onPick: (s: SongRe
                   radius={18}
                   depth={16}
                   interactive
-                  tint={selected ? 'rgba(255,255,255,0.18)' : undefined}
+                  tint={selected ? 'var(--glass-hi)' : undefined}
                   className="flex items-center gap-3 p-2"
                 >
                   <button onClick={() => toggle(s)} className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg" aria-label={t('new.song.listen')}>

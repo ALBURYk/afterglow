@@ -4,12 +4,44 @@
   --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Inter', system-ui, 'Segoe UI', sans-serif;
   --font-hand: 'Caveat', cursive;
+  --color-fg: var(--fg);
 }
 
+/* themes: dark (default, cinematic) and light (paper) — the memories themselves keep their own palettes */
 :root {
   color-scheme: dark;
-  background: #0b0a0c;
-  color: #ece7df;
+  --bg: #0b0a0c;
+  --fg: #ece7df;
+  --glass: rgba(255, 255, 255, 0.06);
+  --glass-hi: rgba(255, 255, 255, 0.16);
+  --glass-strong: rgba(16, 14, 20, 0.72);
+  --overlay: rgba(0, 0, 0, 0.45);
+  --vignette: rgba(0, 0, 0, 0.55);
+  --orb-opacity: 0.55;
+  --lg-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.55);
+  --lg-ring: inset 0 0 0 1px rgba(255, 255, 255, 0);
+  --card-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.7);
+  background: var(--bg);
+  color: var(--fg);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3eee6;
+  --fg: #1e1b18;
+  --glass: rgba(255, 255, 255, 0.42);
+  --glass-hi: rgba(255, 255, 255, 0.75);
+  --glass-strong: rgba(251, 248, 243, 0.86);
+  --overlay: rgba(40, 30, 20, 0.22);
+  --vignette: rgba(120, 95, 70, 0.14);
+  --orb-opacity: 0.28;
+  --lg-shadow: 0 12px 36px -14px rgba(70, 50, 30, 0.28);
+  --lg-ring: inset 0 0 0 1px rgba(60, 40, 20, 0.08);
+  --card-shadow: 0 18px 40px -18px rgba(70, 50, 30, 0.45);
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 body {
@@ -21,13 +53,14 @@ body {
 
 /* ---------- Liquid Glass ---------- */
 .lg {
-  background: var(--lg-tint, rgba(255, 255, 255, 0.06));
+  background: var(--lg-tint, var(--glass));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.45),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08),
     inset 1px 0 0 rgba(255, 255, 255, 0.12),
     inset -1px 0 0 rgba(255, 255, 255, 0.06),
-    0 12px 40px -12px rgba(0, 0, 0, 0.55);
+    var(--lg-ring),
+    var(--lg-shadow);
   color: inherit;
 }
 /* specular rim: bright on the top-left edge, fading around */
@@ -56,13 +89,13 @@ body {
   pointer-events: none;
   z-index: -1;
 }
-.lg-interactive:hover { --lg-tint: rgba(255, 255, 255, 0.12); }
+.lg-interactive:hover { --lg-tint: var(--glass-hi); }
 
 /* ---------- ambient background ---------- */
 @keyframes drift-a { 0%, 100% { transform: translate(-10%, -5%) scale(1); } 50% { transform: translate(15%, 10%) scale(1.2); } }
 @keyframes drift-b { 0%, 100% { transform: translate(10%, 20%) scale(1.1); } 50% { transform: translate(-15%, -10%) scale(0.9); } }
 @keyframes drift-c { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-20%, 15%) scale(1.25); } }
-.ambient-orb { position: absolute; border-radius: 9999px; filter: blur(80px); opacity: 0.55; will-change: transform; }
+.ambient-orb { position: absolute; border-radius: 9999px; filter: blur(80px); opacity: var(--orb-opacity); will-change: transform; transition: opacity 0.4s ease; }
 
 @media (prefers-reduced-motion: reduce) {
   .ambient-orb { animation: none !important; }

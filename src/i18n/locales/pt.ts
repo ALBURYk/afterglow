@@ -6,6 +6,8 @@ export const pt: Partial<Dict> = {
   'nav.signin': 'Entrar',
   'nav.signout': '{email} — sair',
   'nav.language': 'Idioma',
+  'nav.theme.light': 'Tema claro',
+  'nav.theme.dark': 'Tema escuro',
   'footer.made': 'FEITO POR',
 
   'new.step.text': 'Texto',

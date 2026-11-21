@@ -6,6 +6,7 @@ import { Ambient } from '../ui/Ambient';
 import { LiquidGlass } from '../ui/glass/LiquidGlass';
 import { useT } from '../i18n';
 import { LanguagePicker } from '../ui/LanguagePicker';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 export function Layout() {
   const t = useT();
@@ -16,7 +17,7 @@ export function Layout() {
     void requestAuth('archive').then(() => navigate('/archive'));
   };
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-full px-3 py-2 transition sm:px-4 ${isActive ? 'bg-white/15' : 'opacity-70 hover:opacity-100'}`;
+    `rounded-full px-3 py-2 transition sm:px-4 ${isActive ? 'bg-fg/15' : 'opacity-70 hover:opacity-100'}`;
   return (
     <div className="flex min-h-svh flex-col">
       <Ambient />
@@ -27,6 +28,7 @@ export function Layout() {
           <NavLink to="/archive" onClick={toArchive} className={link}>{t('nav.archive')}</NavLink>
           <AccountChip />
           <LanguagePicker />
+          <ThemeToggle />
         </LiquidGlass>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-10 sm:pt-14">

@@ -6,6 +6,8 @@ export const ru: Partial<Dict> = {
   'nav.signin': 'Войти',
   'nav.signout': '{email} — выйти',
   'nav.language': 'Язык',
+  'nav.theme.light': 'Светлая тема',
+  'nav.theme.dark': 'Тёмная тема',
   'footer.made': 'СДЕЛАНО BY',
 
   'new.step.text': 'Текст',

@@ -108,7 +108,7 @@ export function authFetch(input: string, init: RequestInit = {}): Promise<Respon
 
 export async function renderGoogleButton(el: HTMLElement) {
   const g = await loadGoogle();
-  g?.renderButton(el, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ru', width: 280 });
+  g?.renderButton(el, { theme: document.documentElement.dataset.theme === 'light' ? 'outline' : 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', locale: 'ru', width: 280 });
 }
 
 export function signOut() {

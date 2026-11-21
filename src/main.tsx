@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import './index.css';
+import './ui/theme';
 import { Layout } from './pages/Layout';
 import { Archive } from './pages/Archive';
 import { NewDay } from './pages/NewDay';

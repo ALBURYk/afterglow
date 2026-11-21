@@ -6,6 +6,8 @@ export const kk: Partial<Dict> = {
   'nav.signin': 'Кіру',
   'nav.signout': '{email} — шығу',
   'nav.language': 'Тіл',
+  'nav.theme.light': 'Ашық тақырып',
+  'nav.theme.dark': 'Қараңғы тақырып',
   'footer.made': 'ЖАСАҒАН',
 
   'new.step.text': 'Мәтін',

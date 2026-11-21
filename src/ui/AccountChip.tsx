@@ -24,7 +24,7 @@ export function AccountChip() {
       {user.picture ? (
         <img src={user.picture} alt="" referrerPolicy="no-referrer" className="h-7 w-7 rounded-full" />
       ) : (
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-white/20 text-xs">{user.name.slice(0, 1)}</span>
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-fg/20 text-xs">{user.name.slice(0, 1)}</span>
       )}
       <span className="hidden max-w-24 truncate sm:inline">{user.name}</span>
     </button>

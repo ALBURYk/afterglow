@@ -18,7 +18,7 @@ export function WhyPanel({ day, reasons, open, onClose }: Props) {
     <AnimatePresence>
       {open && (
         <>
-          <motion.div className="fixed inset-0 z-30 bg-black/40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="fixed inset-0 z-30 bg-[var(--overlay)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
             className="fixed inset-y-2 right-2 z-40 w-[calc(100%-1rem)] sm:inset-y-4 sm:right-4 sm:w-[28rem]"
             initial={{ x: '110%' }}
@@ -26,7 +26,7 @@ export function WhyPanel({ day, reasons, open, onClose }: Props) {
             exit={{ x: '110%' }}
             transition={{ type: 'spring', stiffness: 260, damping: 32 }}
           >
-            <LiquidGlass radius={28} depth={30} tint="rgba(16,14,20,0.72)" frost={22} className="h-full overflow-y-auto p-6 sm:p-7">
+            <LiquidGlass radius={28} depth={30} tint="var(--glass-strong)" frost={22} className="h-full overflow-y-auto p-6 sm:p-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-xs uppercase tracking-[0.25em] opacity-60">{t('why.kicker')}</p>
@@ -45,7 +45,7 @@ export function WhyPanel({ day, reasons, open, onClose }: Props) {
                       initial={{ opacity: 0, x: 16 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: 0.15 + i * 0.07 }}
-                      className="rounded-2xl bg-white/5 p-3 text-sm leading-snug"
+                      className="rounded-2xl bg-fg/5 p-3 text-sm leading-snug"
                     >
                       <span className="opacity-70">{cause.trim()}</span>
                       {effect && (
@@ -67,7 +67,7 @@ export function WhyPanel({ day, reasons, open, onClose }: Props) {
                       <span>{t(`why.axis.${a}`).split('|')[0]}</span>
                       <span>{t(`why.axis.${a}`).split('|')[1]}</span>
                     </div>
-                    <div className="relative mt-1 h-1.5 rounded-full bg-white/10">
+                    <div className="relative mt-1 h-1.5 rounded-full bg-fg/10">
                       <motion.span
                         className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
                         style={{ background: day.tokens.palette[1 + (i % 3)], boxShadow: '0 0 12px currentColor' }}
@@ -84,7 +84,7 @@ export function WhyPanel({ day, reasons, open, onClose }: Props) {
               <div className="mt-3 flex gap-2">
                 {day.tokens.palette.map((c, i) => (
                   <div key={`${c}-${i}`} className="flex-1 text-center text-[10px] opacity-80">
-                    <div className="mb-1 aspect-square rounded-xl border border-white/15" style={{ background: c }} />
+                    <div className="mb-1 aspect-square rounded-xl border border-fg/15" style={{ background: c }} />
                     {t(PALETTE_ROLES[i])}
                   </div>
                 ))}

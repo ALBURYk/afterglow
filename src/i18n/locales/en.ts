@@ -8,6 +8,8 @@ export const en = {
   'nav.signin': 'Sign in',
   'nav.signout': '{email} — sign out',
   'nav.language': 'Language',
+  'nav.theme.light': 'Light theme',
+  'nav.theme.dark': 'Dark theme',
   'footer.made': 'MADE BY',
 
   // new day

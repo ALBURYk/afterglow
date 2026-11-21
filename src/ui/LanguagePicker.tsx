@@ -44,7 +44,7 @@ export function LanguagePicker() {
             transition={{ duration: 0.18 }}
             className="absolute right-0 top-[calc(100%+10px)] z-30 w-44"
           >
-            <LiquidGlass radius={20} depth={18} tint="rgba(16,14,20,0.75)" frost={18} className="p-1.5">
+            <LiquidGlass radius={20} depth={18} tint="var(--glass-strong)" frost={18} className="p-1.5">
               <ul role="listbox" aria-label={t('nav.language')}>
                 {LANGS.map((l) => (
                   <li key={l.code}>
@@ -55,7 +55,7 @@ export function LanguagePicker() {
                         setLang(l.code);
                         setOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition ${l.code === t.lang ? 'bg-white/15' : 'hover:bg-white/10'}`}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition ${l.code === t.lang ? 'bg-fg/15' : 'hover:bg-fg/10'}`}
                     >
                       {l.name}
                       <span className="text-[10px] uppercase opacity-50">{l.code}</span>

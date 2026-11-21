@@ -21,9 +21,9 @@ export function AuthGate() {
   return (
     <AnimatePresence>
       {gate && copy && (
-        <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="fixed inset-0 z-50 grid place-items-center bg-[var(--overlay)] p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div initial={{ y: 20, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }} className="w-full max-w-sm">
-            <LiquidGlass radius={28} depth={34} tint="rgba(16,14,20,0.7)" frost={20} className="space-y-5 p-7 text-center">
+            <LiquidGlass radius={28} depth={34} tint="var(--glass-strong)" frost={20} className="space-y-5 p-7 text-center">
               <h2 className="font-display text-3xl">{copy.title}</h2>
               <p className="text-sm leading-relaxed opacity-75">{copy.text}</p>
               <div ref={btn} className="flex min-h-11 justify-center" />

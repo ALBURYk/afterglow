@@ -175,7 +175,7 @@ export function Day() {
             </GlassButton>
             <GlassButton onClick={saveVideo} disabled={recording !== null} className="relative w-full overflow-hidden whitespace-nowrap">
               {recording !== null && (
-                <span className="absolute inset-y-0 left-0 -z-10 bg-white/15 transition-[width]" style={{ width: `${Math.round(recording * 100)}%` }} />
+                <span className="absolute inset-y-0 left-0 -z-10 bg-fg/15 transition-[width]" style={{ width: `${Math.round(recording * 100)}%` }} />
               )}
               {recording !== null ? t('day.video.rec', { s: Math.ceil(20 - recording * 20) }) : video ? t('day.video.again') : t('day.video')}
             </GlassButton>
@@ -203,7 +203,7 @@ export function Day() {
             {day.song.artworkUrl ? (
               <img src={day.song.artworkUrl} alt="" className="h-14 w-14 rounded-lg object-cover" />
             ) : (
-              <div className="grid h-14 w-14 place-items-center rounded-lg bg-white/10 text-xl">♪</div>
+              <div className="grid h-14 w-14 place-items-center rounded-lg bg-fg/10 text-xl">♪</div>
             )}
             <div className="min-w-0 flex-1">
               <p className="truncate">{day.song.title}</p>

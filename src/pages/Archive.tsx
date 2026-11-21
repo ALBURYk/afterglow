@@ -90,7 +90,7 @@ export function Archive() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('archive.search')}
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-white/35"
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-fg/35"
             />
           </LiquidGlass>
           {months.length > 1 && (
@@ -99,7 +99,7 @@ export function Archive() {
                 <button
                   key={m ?? 'all'}
                   onClick={() => setMonth(m)}
-                  className={`rounded-full px-4 py-1.5 transition ${month === m ? 'bg-white/20' : 'bg-white/5 opacity-70 hover:opacity-100'}`}
+                  className={`rounded-full px-4 py-1.5 transition ${month === m ? 'bg-fg/20' : 'bg-fg/5 opacity-70 hover:opacity-100'}`}
                 >
                   {m ? monthLabel(m, t.locale) : t('archive.allMonths')}
                 </button>
@@ -123,7 +123,7 @@ export function Archive() {
           >
             <Link to={`/day/${d.id}`} className="group block space-y-3">
               <div
-                className="relative aspect-[4/5] overflow-hidden shadow-[0_20px_50px_-20px_rgba(0,0,0,0.7)] transition duration-500 group-hover:-translate-y-1"
+                className="relative aspect-[4/5] overflow-hidden shadow-[var(--card-shadow)] transition duration-500 group-hover:-translate-y-1"
                 style={{ background: d.tokens.palette[0], color: d.tokens.palette[4] }}
               >
                 {covers[d.id] ? (
