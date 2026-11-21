@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { deleteDay } from '../store/remove';
+import { SYNC_EVENT } from '../store/cloud';
 import { ConfirmDelete } from '../ui/ConfirmDelete';
 import { requestAuth } from '../store/auth';
 import { PLAN_LIMITS, usePlan } from '../store/quota';
@@ -95,11 +96,19 @@ export function Day() {
 
   useEffect(() => {
     let alive = true;
-    getDay(id)
-      .then((d) => alive && setDay(isComplete(d) ? withCurrentRules(d) : null))
-      .catch(() => alive && setDay(null));
+    const load = () =>
+      getDay(id)
+        .then((d) => alive && setDay(isComplete(d) ? withCurrentRules(d) : null))
+        .catch((e) => {
+          console.warn('day: load failed', (e as Error).message);
+          if (alive) setDay(null);
+        });
+    void load();
+    // the day may arrive from the cloud a moment later (another device, first sign-in)
+    window.addEventListener(SYNC_EVENT, load);
     return () => {
       alive = false;
+      window.removeEventListener(SYNC_EVENT, load);
     };
   }, [id]);
 
