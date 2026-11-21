@@ -1,10 +1,11 @@
 import { authEnabled, requestAuth, signOut, useUser } from '../store/auth';
-import { refreshQuota } from '../store/quota';
+import { refreshQuota, usePlan } from '../store/quota';
 import { useT } from '../i18n';
 
 export function AccountChip() {
   const t = useT();
   const user = useUser();
+  const plan = usePlan();
   if (!authEnabled) return null;
   if (!user)
     return (
@@ -27,6 +28,7 @@ export function AccountChip() {
         <span className="grid h-7 w-7 place-items-center rounded-full bg-fg/20 text-xs">{user.name.slice(0, 1)}</span>
       )}
       <span className="hidden max-w-24 truncate sm:inline">{user.name}</span>
+      {plan === 'pro' && <span className="rounded-full bg-amber-400/25 px-2 text-[10px] font-medium uppercase tracking-wider">Pro</span>}
     </button>
   );
 }

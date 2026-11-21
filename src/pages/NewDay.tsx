@@ -5,14 +5,13 @@ import { isLink, previewSrc, resolveSongLink, searchSongs } from '../analysis/mu
 import { buildDay } from '../analysis/pipeline';
 import { requestAuth } from '../store/auth';
 import { saveDay } from '../store/db';
-import { QuotaError, refreshQuota } from '../store/quota';
+import { PLAN_LIMITS, QuotaError, refreshQuota, usePlan } from '../store/quota';
 import { QuotaBadge } from '../ui/QuotaBadge';
 import type { DayEntry, SongRef } from '../types';
 import { useT, type Key } from '../i18n';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 
 const STEPS: Key[] = ['new.step.text', 'new.step.photos', 'new.step.song'];
-const MAX_PHOTOS = 6;
 
 const PHASE_KEY = (p: string) => `new.phase.${p}` as Key;
 
@@ -151,6 +150,7 @@ export function NewDay() {
 
 function PhotoDrop({ photos, onChange }: { photos: File[]; onChange: (f: File[]) => void }) {
   const t = useT();
+  const MAX_PHOTOS = PLAN_LIMITS.photos[usePlan()];
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const urls = useMemo(() => photos.map((p) => URL.createObjectURL(p)), [photos]);

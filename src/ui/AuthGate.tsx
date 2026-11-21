@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
 import { dismissGate, renderGoogleButton, useGate } from '../store/auth';
-import { LIMIT_GUEST, LIMIT_USER } from './QuotaBadge';
+import { PLAN_LIMITS } from '../store/quota';
 import { LiquidGlass } from './glass/LiquidGlass';
 import { useT, type Key } from '../i18n';
 
@@ -16,7 +16,7 @@ export function AuthGate() {
     if (gate && btn.current) void renderGoogleButton(btn.current);
   }, [gate]);
 
-  const vars = { user: LIMIT_USER, guest: LIMIT_GUEST };
+  const vars = { user: PLAN_LIMITS.memories.free, guest: PLAN_LIMITS.memories.guest };
   const copy = gate ? { title: t(`gate.${gate.reason}.title` as Key), text: t(`gate.${gate.reason}.text` as Key, vars) } : null;
   return (
     <AnimatePresence>

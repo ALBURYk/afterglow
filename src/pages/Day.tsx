@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { requestAuth } from '../store/auth';
+import { PLAN_LIMITS, usePlan } from '../store/quota';
 import { browserSpeak, getVoice, speechText } from '../analysis/voice';
 import { renderCover } from '../render/cover';
 import type { SceneEngine } from '../render/engine';
@@ -67,6 +68,8 @@ const fmtDate = (iso: string, locale: string) =>
 /** Day folder: the living memory + everything it was made of. */
 export function Day() {
   const t = useT();
+  const plan = usePlan();
+  const videoSec = PLAN_LIMITS.videoSec[plan];
   const { id = '' } = useParams();
   const [stored, setDay] = useState<DayEntry | null | undefined>(undefined);
   // demo days follow the interface language
@@ -114,7 +117,7 @@ export function Day() {
     if (!scene || recording !== null) return;
     setRecording(0);
     try {
-      const blob = await recordScene({ engine: scene.engine, audio: scene.audio, day, seconds: 20, onProgress: setRecording });
+      const blob = await recordScene({ engine: scene.engine, audio: scene.audio, day, seconds: videoSec, watermark: plan !== 'pro', onProgress: setRecording });
       setVideo(blob);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -177,7 +180,7 @@ export function Day() {
               {recording !== null && (
                 <span className="absolute inset-y-0 left-0 -z-10 bg-fg/15 transition-[width]" style={{ width: `${Math.round(recording * 100)}%` }} />
               )}
-              {recording !== null ? t('day.video.rec', { s: Math.ceil(20 - recording * 20) }) : video ? t('day.video.again') : t('day.video')}
+              {recording !== null ? t('day.video.rec', { s: Math.ceil(videoSec - recording * videoSec) }) : video ? t('day.video.again') : t('day.video', { s: videoSec })}
             </GlassButton>
           </div>
         </div>

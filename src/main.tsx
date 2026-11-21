@@ -8,6 +8,7 @@ import { Archive } from './pages/Archive';
 import { NewDay } from './pages/NewDay';
 import { Day } from './pages/Day';
 import { Lab } from './pages/Lab';
+import { Pro } from './pages/Pro';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -19,6 +20,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/new" element={<Navigate to="/" replace />} />
           <Route path="/day/:id" element={<Day />} />
           <Route path="/lab" element={<Lab />} />
+          <Route path="/pro" element={<Pro />} />
         </Route>
       </Routes>
     </BrowserRouter>

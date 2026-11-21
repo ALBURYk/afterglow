@@ -47,10 +47,12 @@ type Opts = {
   audio: HTMLAudioElement | null;
   day: Pick<DayEntry, 'date' | 'title' | 'caption' | 'tokens'>;
   seconds?: number;
+  /** Free videos carry a small Afterglow mark */
+  watermark?: boolean;
   onProgress?: (share: number) => void;
 };
 
-export async function recordScene({ engine, audio, day, seconds = 20, onProgress }: Opts): Promise<Blob> {
+export async function recordScene({ engine, audio, day, seconds = 20, watermark = false, onProgress }: Opts): Promise<Blob> {
   const { tokens } = day;
   const ink = tokens.palette[4];
   const font = CAPTION_FONT[tokens.captionFont];
@@ -119,6 +121,15 @@ export async function recordScene({ engine, audio, day, seconds = 20, onProgress
         left -= [...line].length + 1;
         y += lh;
       }
+    }
+
+    if (watermark) {
+      ctx.globalAlpha = 0.55;
+      ctx.font = `italic ${sz.date * 1.5}px 'Cormorant Garamond', serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText('Afterglow', VIDEO_W - padX, VIDEO_H * 0.032);
+      ctx.textAlign = 'left';
+      ctx.globalAlpha = 1;
     }
 
     onProgress?.(Math.min(1, t / seconds));

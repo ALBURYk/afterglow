@@ -4,6 +4,7 @@ import { previewSrc } from '../analysis/music';
 import type { DayEntry } from '../types';
 import { loadPhoto, SceneEngine } from './engine';
 import { useT } from '../i18n';
+import { usePlan } from '../store/quota';
 import { CAPTION_FONT, CAPTION_START, captionCharDelay, captionScale as captionScaleFor, fmtSceneDate as fmtDate } from './layout';
 
 export type SceneDay = Pick<DayEntry, 'id' | 'date' | 'title' | 'caption' | 'tokens' | 'photos' | 'song' | 'songFile'>;
@@ -23,6 +24,7 @@ type Props = {
 /** The constant 4:5 frame: date top-left, folder title, shader layer, handwritten caption at the bottom. */
 export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, className = '' }: Props) {
   const t = useT();
+  const pro = usePlan() === 'pro';
   const host = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [ready, setReady] = useState(false);
@@ -44,9 +46,9 @@ export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, c
     let engine: SceneEngine | null = null;
     let cancelled = false;
     (async () => {
-      const photos = await Promise.all(day.photos.slice(0, 8).map(loadPhoto));
+      const photos = await Promise.all(day.photos.slice(0, 12).map(loadPhoto));
       if (cancelled || !host.current) return;
-      engine = new SceneEngine({ container: host.current, dayId: day.id, tokens, photos, audio: () => audioRef.current });
+      engine = new SceneEngine({ container: host.current, dayId: day.id, tokens, photos, pro, audio: () => audioRef.current });
       if (onFps) engine.onFrame = onFps;
       onEngine?.(engine, audioRef.current);
       setReady(true);
@@ -56,7 +58,7 @@ export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, c
       engine?.destroy();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [day.id, day.photos, tokens]);
+  }, [day.id, day.photos, tokens, pro]);
 
   // song plays when the scene opens (browsers may require a tap)
   useEffect(() => {

@@ -112,6 +112,16 @@ describe('voice-over follows the day', () => {
   });
 });
 
+describe('season effect (Pro)', () => {
+  it('follows season and time of day', () => {
+    const by = Object.fromEntries(FIXTURES.map((f) => [f.id, run(f).tokens.particles]));
+    expect(by['autumn-park']).toBe('leaves');
+    expect(by['office-night']).toBe('snow');
+    expect(by.birthday).toBe('petals');
+    expect(by['beach-friends']).toBe('fireflies');
+  });
+});
+
 describe('not "sad = blue"', () => {
   it('valence does not change palette hue, only warmth does', () => {
     const m: MoodVector = {

@@ -2,7 +2,7 @@
 import { Mesh, Program, Renderer, Texture, Triangle } from 'ogl';
 import { hexToHsl } from '../system/color';
 import { createRng, hashString } from '../system/seed';
-import type { DesignTokens, GrainType, Hex, StyleId, Transition } from '../types';
+import type { DesignTokens, GrainType, Hex, ParticleKind, StyleId, Transition } from '../types';
 import common from './shaders/common.glsl?raw';
 import monet from './shaders/monet.frag?raw';
 import kandinsky from './shaders/kandinsky.frag?raw';
@@ -22,6 +22,7 @@ void main() { vUv = uv; gl_Position = vec4(position, 0.0, 1.0); }
 const TRANSITION_ID: Record<Transition, number> = { crossfade: 0, dissolve: 1, cut: 2, wipe: 3, bounce: 4 };
 /** share of the frame spent transitioning */
 const TRANSITION_SHARE: Record<Transition, number> = { crossfade: 0.4, dissolve: 0.3, cut: 0.04, wipe: 0.22, bounce: 0.1 };
+const PARTICLE_ID: Record<ParticleKind, number> = { none: 0, snow: 1, leaves: 2, petals: 3, motes: 4, fireflies: 5 };
 const GRAIN_ID: Record<GrainType, number> = { none: 0, fine: 1, film16: 2, film35: 3, paper: 4 };
 const MAX_TEX = 1600;
 
@@ -51,6 +52,8 @@ export type EngineOptions = {
   photos: Photo[];
   /** audio clock, if the song is playing */
   audio?: () => HTMLMediaElement | null;
+  /** Pro: season particles over the scene */
+  pro?: boolean;
   /** render a single still frame at this time (s) instead of animating */
   still?: number;
 };
@@ -133,6 +136,7 @@ export class SceneEngine {
         uAir: { value: tk.airiness },
         uSat: { value: tk.saturation },
         uSeed: { value: seed },
+        uParticles: { value: opts.pro ? PARTICLE_ID[tk.particles ?? 'none'] : 0 },
       },
     });
     this.mesh = new Mesh(gl, { geometry: new Triangle(gl), program: this.program });

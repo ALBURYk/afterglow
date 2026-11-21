@@ -48,5 +48,6 @@ void main() {
   vec3 frameBg = uC0 * (0.94 + 0.06 * fbm(uv * 12.0));
   // grain lives on the film, the paper around it stays calm
   vec3 col = mix(mix(frameBg, applyGrain(frameBg, uv), 0.3), applyGrain(c, uv), inside);
+  col = particles(col, uv);
   gl_FragColor = vec4(col, 1.0);
 }

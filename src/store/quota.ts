@@ -2,7 +2,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { authFetch } from './auth';
 
-export type Quota = { used: number; limit: number; left: number; signedIn: boolean };
+export type Plan = 'guest' | 'free' | 'pro';
+export type Quota = { used: number; limit: number; left: number; signedIn: boolean; plan: Plan };
+
+/** What each plan unlocks on the client (the server enforces the daily limit). */
+export const PLAN_LIMITS = {
+  memories: { guest: 3, free: 5, pro: 20 },
+  photos: { guest: 6, free: 6, pro: 12 },
+  videoSec: { guest: 20, free: 20, pro: 60 },
+} as const;
 
 export class QuotaError extends Error {
   quota?: Quota;
@@ -42,4 +50,8 @@ export function useQuota(): Quota | null {
     void refreshQuota();
   }, []);
   return q;
+}
+
+export function usePlan(): Plan {
+  return useQuota()?.plan ?? 'guest';
 }

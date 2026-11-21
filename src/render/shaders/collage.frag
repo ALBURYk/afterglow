@@ -71,5 +71,6 @@ void main() {
   }
 
   col = applyGrain(col, uv);
+  col = particles(col, uv);
   gl_FragColor = vec4(col, 1.0);
 }

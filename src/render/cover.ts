@@ -11,7 +11,7 @@ export async function renderCover(day: Pick<DayEntry, 'id' | 'tokens' | 'photos'
   document.body.appendChild(host);
   let engine: SceneEngine | null = null;
   try {
-    const photos = await Promise.all(day.photos.slice(0, 8).map(loadPhoto));
+    const photos = await Promise.all(day.photos.slice(0, 12).map(loadPhoto));
     engine = new SceneEngine({ container: host, dayId: day.id, tokens: day.tokens, photos, still: SceneEngine.coverTime(day.tokens) });
     return await new Promise<Blob | null>((res) => engine!.canvas.toBlob(res, 'image/jpeg', 0.88));
   } catch (e) {

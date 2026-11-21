@@ -31,7 +31,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // each day is voiced once and cached on the client — a few calls per minute is plenty
   const id = await identify(req);
   if (!(await burst(res, id, 'tts', 4))) return;
-  if (!(await burst(res, id, 'tts-day', id.signedIn ? 30 : 10, 86400))) return;
+  if (!(await burst(res, id, 'tts-day', id.plan === 'pro' ? 80 : id.signedIn ? 20 : 10, 86400))) return;
 
   try {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v.id}?output_format=mp3_44100_128`, {

@@ -39,5 +39,6 @@ void main() {
   col = mix(col, uC4, brush(p, reveal) * 0.92);
 
   col = applyGrain(col, uv);
+  col = particles(col, uv);
   gl_FragColor = vec4(col, 1.0);
 }

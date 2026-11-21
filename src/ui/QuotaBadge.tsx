@@ -1,10 +1,13 @@
 import { authEnabled, requestAuth } from '../store/auth';
-import { refreshQuota, useQuota } from '../store/quota';
+import { PLAN_LIMITS, refreshQuota, useQuota } from '../store/quota';
+import { Link } from 'react-router-dom';
 import { useT } from '../i18n';
 
 // mirrors api/_lib/guard.ts defaults (the server is the source of truth)
-export const LIMIT_GUEST = 3;
-export const LIMIT_USER = 10;
+
+
+const LIMIT_USER = PLAN_LIMITS.memories.free;
+const LIMIT_PRO = PLAN_LIMITS.memories.pro;
 
 
 export function QuotaBadge({ className = '' }: { className?: string }) {
@@ -20,6 +23,14 @@ export function QuotaBadge({ className = '' }: { className?: string }) {
           <button onClick={() => requestAuth('manual').then(refreshQuota)} className="underline underline-offset-4">
             {t('quota.more', { n: LIMIT_USER })}
           </button>
+        </>
+      )}
+      {q.plan === 'free' && (
+        <>
+          {' · '}
+          <Link to="/pro" className="underline underline-offset-4">
+            {t('quota.pro', { n: LIMIT_PRO })}
+          </Link>
         </>
       )}
     </p>

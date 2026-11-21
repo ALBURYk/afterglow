@@ -1,0 +1,129 @@
+import { motion } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { useT, type Key } from '../i18n';
+import { authEnabled, requestAuth, useUser } from '../store/auth';
+import { PLAN_LIMITS, refreshQuota, usePlan } from '../store/quota';
+import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
+
+// Launch offer: honest only while the full price really applies after this date.
+const PRICE = 9.49;
+const FULL_PRICE = 18.99;
+const LAUNCH_ENDS = new Date('2026-12-31T23:59:59+05:00');
+
+const money = (n: number, locale: string) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' }).format(n);
+
+function useCountdown(to: Date) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const ms = Math.max(0, to.getTime() - now);
+  return { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, over: ms === 0 };
+}
+
+function Feature({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
+  return (
+    <li className="flex gap-3 text-sm leading-snug">
+      <span className={accent ? 'text-amber-500' : 'opacity-50'}>{accent ? '✦' : '·'}</span>
+      <span className={accent ? '' : 'opacity-80'}>{children}</span>
+    </li>
+  );
+}
+
+/** Free vs Pro. Payments come later; until then Pro is enabled by invitation (PRO_EMAILS). */
+export function Pro() {
+  const t = useT();
+  const plan = usePlan();
+  const user = useUser();
+  const left = useCountdown(LAUNCH_ENDS);
+  const [soon, setSoon] = useState(false);
+  const L = PLAN_LIMITS;
+  const date = LAUNCH_ENDS.toLocaleDateString(t.locale, { day: 'numeric', month: 'long' });
+  const price = left.over ? FULL_PRICE : PRICE;
+
+  const getPro = async () => {
+    if (authEnabled && !user) {
+      await requestAuth('manual');
+      await refreshQuota();
+    }
+    setSoon(true);
+  };
+
+  const k = (key: string, vars?: Record<string, string | number>) => t(key as Key, vars);
+
+  return (
+    <section className="mx-auto max-w-4xl space-y-10">
+      <header className="space-y-4 text-center">
+        <p className="text-xs uppercase tracking-[0.3em] opacity-60">{k('pro.kicker')}</p>
+        <h1 className="font-display text-5xl leading-tight sm:text-6xl">{k('pro.title')}</h1>
+        {!left.over && (
+          <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="inline-flex flex-wrap items-center justify-center gap-2 text-sm">
+            <span className="rounded-full bg-amber-400/25 px-3 py-1 font-medium">
+              {k('pro.launch', { date })}
+            </span>
+            <span className="opacity-60">{k('pro.left', { d: left.d, h: left.h, m: left.m })}</span>
+          </motion.div>
+        )}
+      </header>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        {/* Free */}
+        <LiquidGlass radius={28} className="flex flex-col gap-6 p-7">
+          <div>
+            <h2 className="font-display text-3xl">{k('pro.free')}</h2>
+            <p className="mt-2 text-3xl font-medium">
+              {money(0, t.locale)} <span className="text-sm font-normal opacity-60">{k('pro.month')}</span>
+            </p>
+          </div>
+          <ul className="flex-1 space-y-3">
+            <Feature>{k('pro.f.memoriesFree', { n: L.memories.free, g: L.memories.guest })}</Feature>
+            <Feature>{k('pro.f.photos', { n: L.photos.free })}</Feature>
+            <Feature>{k('pro.f.modes')}</Feature>
+            <Feature>{k('pro.f.voice')}</Feature>
+            <Feature>{k('pro.f.videoFree', { s: L.videoSec.free })}</Feature>
+          </ul>
+          {plan !== 'pro' && <p className="text-center text-xs uppercase tracking-[0.2em] opacity-50">{k('pro.current')}</p>}
+        </LiquidGlass>
+
+        {/* Pro */}
+        <LiquidGlass radius={28} tint="var(--glass-hi)" className="relative flex flex-col gap-6 p-7 ring-1 ring-amber-300/40">
+          <div>
+            <h2 className="font-display text-3xl">
+              {k('pro.pro')} <span className="text-amber-500">✦</span>
+            </h2>
+            <p className="mt-2 flex items-baseline gap-2 text-3xl font-medium">
+              {money(price, t.locale)}
+              {!left.over && <s className="text-base font-normal opacity-50">{money(FULL_PRICE, t.locale)}</s>}
+              <span className="text-sm font-normal opacity-60">{k('pro.month')}</span>
+            </p>
+          </div>
+          <ul className="flex-1 space-y-3">
+            <Feature accent>{k('pro.f.memoriesPro', { n: L.memories.pro })}</Feature>
+            <Feature accent>{k('pro.f.photos', { n: L.photos.pro })}</Feature>
+            <Feature accent>{k('pro.f.effects')}</Feature>
+            <Feature accent>{k('pro.f.videoPro', { s: L.videoSec.pro })}</Feature>
+            <Feature accent>{k('pro.f.voicePro')}</Feature>
+            <Feature>{k('pro.f.everything')}</Feature>
+          </ul>
+          {plan === 'pro' ? (
+            <p className="text-center font-display text-xl">{k('pro.youArePro')}</p>
+          ) : (
+            <GlassButton onClick={getPro} className="w-full font-medium">
+              {k('pro.cta', { price: money(price, t.locale) })}
+            </GlassButton>
+          )}
+          {soon && plan !== 'pro' && (
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center text-sm leading-relaxed opacity-80">
+              {k('pro.soon')}
+            </motion.p>
+          )}
+        </LiquidGlass>
+      </div>
+
+      {!left.over && (
+        <p className="text-center text-xs opacity-50">{k('pro.after', { date, full: money(FULL_PRICE, t.locale) })}</p>
+      )}
+    </section>
+  );
+}

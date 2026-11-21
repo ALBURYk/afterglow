@@ -26,6 +26,9 @@ export function Layout() {
           <NavLink to="/" className="px-3 font-display text-lg italic sm:px-4">Afterglow</NavLink>
           <NavLink to="/" end className={link}>{t('nav.new')}</NavLink>
           <NavLink to="/archive" onClick={toArchive} className={link}>{t('nav.archive')}</NavLink>
+          <NavLink to="/pro" className={link}>
+            <span className="text-amber-500">✦</span> {t('nav.pro')}
+          </NavLink>
           <AccountChip />
           <LanguagePicker />
           <ThemeToggle />

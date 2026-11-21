@@ -1,4 +1,4 @@
-import type { CaptionFont, DesignTokens, GrainType, Hex, MoodVector, StyleId, Transition, VoiceProfile } from '../types';
+import type { CaptionFont, DesignTokens, GrainType, Hex, MoodVector, ParticleKind, StyleId, Transition, VoiceProfile } from '../types';
 import { clamp, hexToHsl, hslToHex, pullHue, type Hsl } from './color';
 import { bpmFromTempo } from './mood';
 import { STYLES } from './styles';
@@ -57,6 +57,15 @@ export function voiceFor(m: MoodVector): VoiceProfile {
   if (m.valence < 0.4 && m.energy < 0.45) return { kind: 'low', rate: 0.88 };
   if (m.intimacy > 0.6) return { kind: 'warm', rate: 0.95 };
   return { kind: 'soft', rate: 0.92 };
+}
+
+/** Season effect: what hangs in the air of that day (rendered for Pro). */
+export function particlesFor(m: MoodVector): ParticleKind {
+  if (m.season === 'winter') return 'snow';
+  if (m.season === 'autumn') return 'leaves';
+  if (m.season === 'spring') return 'petals';
+  // summer: fireflies after dark, warm dust motes in daylight
+  return m.timeOfDay === 'evening' || m.timeOfDay === 'night' ? 'fireflies' : 'motes';
 }
 
 /** How far (deg) and toward which pole the palette hue is pulled. Warmth only — never valence. */
@@ -138,6 +147,7 @@ export function deriveTokens(m: MoodVector, ctx: RuleContext): DesignTokens {
     saturation: round(saturation),
     captionFont: captionFontFor(ctx.songYear, ctx.songGenre),
     voice: { ...voiceFor(m), rate: round(voiceFor(m).rate) },
+    particles: particlesFor(m),
   };
 }
 

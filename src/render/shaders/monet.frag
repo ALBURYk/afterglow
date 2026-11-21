@@ -82,5 +82,6 @@ void main() {
   col = mix(paper, col, inside);
   col *= mix(1.0, vignette(uv, 0.35), 0.6);
   col = applyGrain(col, uv);
+  col = particles(col, uv);
   gl_FragColor = vec4(col, 1.0);
 }

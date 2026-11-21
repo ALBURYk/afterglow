@@ -7,12 +7,25 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 
-export const LIMITS = {
-  memoryGuest: Number(process.env.DAILY_MEMORIES_GUEST) || 3,
-  memoryUser: Number(process.env.DAILY_MEMORIES_USER) || 10,
+export type Plan = 'guest' | 'free' | 'pro';
+
+/** Free memories per day by plan. */
+export const LIMITS: Record<Plan, number> = {
+  guest: Number(process.env.DAILY_MEMORIES_GUEST) || 3,
+  free: Number(process.env.DAILY_MEMORIES_USER) || 5,
+  pro: Number(process.env.DAILY_MEMORIES_PRO) || 20,
 };
 
-export type Identity = { key: string; signedIn: boolean; email?: string; name?: string };
+/** Until payments exist, Pro is granted by e-mail (team, jury, early supporters). */
+const proEmails = () =>
+  new Set(
+    (process.env.PRO_EMAILS ?? '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+export type Identity = { key: string; signedIn: boolean; plan: Plan; email?: string; name?: string };
 
 function clientIp(req: VercelRequest): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -31,12 +44,16 @@ export async function identify(req: VercelRequest): Promise<Identity> {
         issuer: ['https://accounts.google.com', 'accounts.google.com'],
         audience: clientId,
       });
-      if (payload.sub) return { key: `u:${hash(String(payload.sub))}`, signedIn: true, email: payload.email as string, name: payload.name as string };
+      if (payload.sub) {
+        const email = String(payload.email ?? '').toLowerCase();
+        const plan: Plan = payload.email_verified && proEmails().has(email) ? 'pro' : 'free';
+        return { key: `u:${hash(String(payload.sub))}`, signedIn: true, plan, email, name: payload.name as string };
+      }
     } catch {
       console.warn('guard: invalid google token');
     }
   }
-  return { key: `ip:${hash(clientIp(req))}`, signedIn: false };
+  return { key: `ip:${hash(clientIp(req))}`, signedIn: false, plan: 'guest' };
 }
 
 // ---------- counters ----------
@@ -90,22 +107,22 @@ export async function burst(res: VercelResponse, id: Identity, name: string, max
   return false;
 }
 
-export type Quota = { used: number; limit: number; left: number; signedIn: boolean };
+export type Quota = { used: number; limit: number; left: number; signedIn: boolean; plan: Plan };
 
 const quotaKey = (id: Identity) => `q:mem:${id.key}:${today()}`;
-const limitFor = (id: Identity) => (id.signedIn ? LIMITS.memoryUser : LIMITS.memoryGuest);
+const limitFor = (id: Identity) => LIMITS[id.plan];
 
 export async function readQuota(id: Identity): Promise<Quota> {
   const used = await peek(quotaKey(id));
   const limit = limitFor(id);
-  return { used, limit, left: Math.max(0, limit - used), signedIn: id.signedIn };
+  return { used, limit, left: Math.max(0, limit - used), signedIn: id.signedIn, plan: id.plan };
 }
 
 /** Spends one memory from today's free limit. Sends 429 with the quota and returns null when it is used up. */
 export async function spendMemory(res: VercelResponse, id: Identity): Promise<Quota | null> {
   const limit = limitFor(id);
   const used = await incr(quotaKey(id), 26 * 3600);
-  const quota = { used: Math.min(used, limit), limit, left: Math.max(0, limit - used), signedIn: id.signedIn };
+  const quota = { used: Math.min(used, limit), limit, left: Math.max(0, limit - used), signedIn: id.signedIn, plan: id.plan };
   if (used > limit) {
     await incr(quotaKey(id), 26 * 3600, -1); // a refused attempt does not count
     res.status(429).json({ error: 'daily limit reached', reason: 'quota', quota: { ...quota, used: limit, left: 0 } });

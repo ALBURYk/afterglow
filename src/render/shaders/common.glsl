@@ -34,6 +34,7 @@ uniform float uMotion;
 uniform float uAir;
 uniform float uSat;
 uniform float uSeed;
+uniform float uParticles; // 0 none, 1 snow, 2 leaves, 3 petals, 4 motes, 5 fireflies (Pro)
 
 const float FRAME_ASP = 0.8; // 4:5
 
@@ -131,4 +132,52 @@ vec3 applyGrain(vec3 c, vec2 uv) {
 float vignette(vec2 uv, float k) {
   vec2 d = (uv - 0.5) * vec2(FRAME_ASP, 1.0);
   return 1.0 - k * smoothstep(0.25, 0.8, length(d) * 1.25);
+}
+
+// ---------- Pro: season particles (snow, leaves, petals, motes, fireflies) ----------
+vec3 particles(vec3 c, vec2 uv) {
+  if (uParticles < 0.5) return c;
+  vec2 p = uv * vec2(FRAME_ASP, 1.0);
+  for (int layer = 0; layer < 3; layer++) {
+    float fl = float(layer);
+    float scale = 7.0 + fl * 5.0;            // far layers: smaller, denser, slower
+    float speed = (0.05 + 0.03 * fl) * (0.6 + uMotion);
+    vec2 q = p * scale;
+    float fall = uTime * speed * scale;
+    if (uParticles < 1.5) q.y += fall;                    // snow falls
+    else if (uParticles < 2.5) q.y += fall * 1.3;         // leaves fall faster
+    else if (uParticles < 3.5) { q.y += fall * 0.8; q.x -= fall * 0.4; } // petals drift
+    else q.y -= fall * 0.25;                              // motes & fireflies float up
+    vec2 cell = floor(q);
+    vec2 f = fract(q) - 0.5;
+    float h = hash12(cell + fl * 31.0 + uSeed);
+    if (h > 0.55 - fl * 0.08) continue;                   // sparse
+    vec2 o = (vec2(hash12(cell + 7.1), hash12(cell + 3.7)) - 0.5) * 0.6;
+    o.x += sin(uTime * (0.8 + h) + h * 20.0) * 0.18;      // sway
+    vec2 d = f - o;
+    float a = 0.0;
+    vec3 col = vec3(1.0);
+    if (uParticles < 1.5) {                               // snow: soft round flakes
+      a = smoothstep(0.09 - fl * 0.02, 0.0, length(d));
+      col = vec3(0.97, 0.98, 1.0);
+    } else if (uParticles < 2.5) {                        // leaves: small tumbling ellipses in the palette
+      d = rot(uTime * (1.0 + h) + h * 6.0) * d;
+      a = smoothstep(0.02, 0.0, length(d / vec2(0.11, 0.05)) - 1.0 + 0.02);
+      col = mix(uC1, uC2, h);
+    } else if (uParticles < 3.5) {                        // petals: pale pink ovals
+      d = rot(h * 6.28 + uTime * 0.6) * d;
+      a = smoothstep(0.02, 0.0, length(d / vec2(0.07, 0.045)) - 1.0 + 0.02);
+      col = mix(vec3(1.0, 0.86, 0.9), uC3, 0.2);
+    } else if (uParticles < 4.5) {                        // motes: warm dust in the light
+      a = smoothstep(0.05, 0.0, length(d)) * 0.6;
+      col = vec3(1.0, 0.92, 0.75);
+    } else {                                              // fireflies: blinking warm glow
+      float blink = 0.5 + 0.5 * sin(uTime * (1.5 + h * 2.0) + h * 40.0);
+      a = (smoothstep(0.16, 0.0, length(d)) * 0.5 + smoothstep(0.04, 0.0, length(d))) * blink;
+      col = vec3(1.0, 0.85, 0.45);
+    }
+    a *= 0.85 - fl * 0.2;
+    c = uParticles > 4.5 ? c + col * a * 0.8 : mix(c, col, clamp(a, 0.0, 1.0));
+  }
+  return c;
 }

@@ -62,5 +62,6 @@ void main() {
 
   col *= vignette(uv, 0.25);
   col = applyGrain(col, uv);
+  col = particles(col, uv);
   gl_FragColor = vec4(col, 1.0);
 }
