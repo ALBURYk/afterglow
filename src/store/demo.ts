@@ -14,6 +14,7 @@ type DemoDay = {
   song: SongRef;
   text_analysis: unknown;
   music: MusicAnalysis;
+  i18n?: DayEntry['i18n'];
 };
 
 let running: Promise<number> | null = null;
@@ -26,7 +27,8 @@ export function ensureDemoDays(): Promise<number> {
     const { days } = (await res.json()) as { days: DemoDay[] };
     let added = 0;
     for (const d of days) {
-      if (await db.days.get(d.id)) continue;
+      const existing = await db.days.get(d.id);
+      if (existing?.i18n) continue;
       const text = TextAnalysisSchema.parse(d.text_analysis);
       const photos = await Promise.all(d.photos.map((u) => fetch(u).then((r) => r.blob())));
       const photo = await analyzePhotos(photos);
@@ -45,6 +47,7 @@ export function ensureDemoDays(): Promise<number> {
         title: text.title,
         caption: text.caption,
         isDemo: true,
+        i18n: d.i18n,
       };
       await saveDay(day);
       added++;

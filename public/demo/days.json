@@ -1,11 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "days": [
     {
       "id": "demo-autumn-park",
       "date": "2026-10-18",
-      "text": "Гуляли с мамой по старому парку. Листья хрустели под ногами, мы взяли какао в бумажных стаканчиках и долго сидели на скамейке у пруда. Мама рассказывала, как гуляла здесь со мной, когда я был совсем маленьким. Солнце садилось низко, и всё было золотым.",
-      "photos": ["/demo/photos/park.png"],
+      "text": "Walked with Mom through the old park. Leaves crunched underfoot, we got cocoa in paper cups and sat for a long time on the bench by the pond. Mom told me how she used to walk here with me when I was very little. The sun was low, and everything turned gold.",
+      "photos": [
+        "/demo/photos/park.png"
+      ],
       "song": {
         "title": "Autumn Leaves",
         "artist": "Nat \"King\" Cole",
@@ -17,18 +19,47 @@
         "source": "itunes"
       },
       "text_analysis": {
-        "valence": 0.85, "energy": 0.25, "intimacy": 0.92, "timeOfDay": "evening", "season": "autumn",
-        "places": ["старый парк", "пруд"], "people": ["мама"], "keyDetails": ["какао в бумажных стаканчиках", "хруст листьев", "низкое солнце"],
-        "title": "Осенний парк и какао с мамой",
-        "caption": "мама помнит этот парк лучше меня"
+        "valence": 0.85,
+        "energy": 0.25,
+        "intimacy": 0.92,
+        "timeOfDay": "evening",
+        "season": "autumn",
+        "places": [
+          "старый парк",
+          "пруд"
+        ],
+        "people": [
+          "мама"
+        ],
+        "keyDetails": [
+          "какао в бумажных стаканчиках",
+          "хруст листьев",
+          "низкое солнце"
+        ],
+        "title": "Autumn park and cocoa with Mom",
+        "caption": "Mom remembers this park better than I do"
       },
-      "music": { "bpm": 104, "energy": 0.57, "major": false, "measured": true }
+      "music": {
+        "bpm": 104,
+        "energy": 0.57,
+        "major": false,
+        "measured": true
+      },
+      "i18n": {
+        "ru": {
+          "title": "Осенний парк и какао с мамой",
+          "caption": "мама помнит этот парк лучше меня",
+          "text": "Гуляли с мамой по старому парку. Листья хрустели под ногами, мы взяли какао в бумажных стаканчиках и долго сидели на скамейке у пруда. Мама рассказывала, как гуляла здесь со мной, когда я был совсем маленьким. Солнце садилось низко, и всё было золотым."
+        }
+      }
     },
     {
       "id": "demo-office-night",
       "date": "2026-11-12",
-      "text": "Сдача проекта завтра, а в коде всё ещё баг. Сижу в пустом офисе один, мониторы светят холодным светом, кофе давно остыл. За окном огни города, а я листаю логи и злюсь на себя.",
-      "photos": ["/demo/photos/office.png"],
+      "text": "The project is due tomorrow, and there is still a bug in the code. I am alone in the empty office, the monitors glow cold, the coffee went cold long ago. City lights outside the window, and I scroll through logs, angry at myself.",
+      "photos": [
+        "/demo/photos/office.png"
+      ],
       "song": {
         "title": "Computer Love",
         "artist": "Kraftwerk",
@@ -40,18 +71,44 @@
         "source": "itunes"
       },
       "text_analysis": {
-        "valence": 0.22, "energy": 0.8, "intimacy": 0.08, "timeOfDay": "night", "season": "autumn",
-        "places": ["пустой офис"], "people": [], "keyDetails": ["холодный свет мониторов", "остывший кофе", "огни города"],
-        "title": "Дедлайн и холодный свет мониторов",
-        "caption": "город спит, а я ищу один баг"
+        "valence": 0.22,
+        "energy": 0.8,
+        "intimacy": 0.08,
+        "timeOfDay": "night",
+        "season": "autumn",
+        "places": [
+          "пустой офис"
+        ],
+        "people": [],
+        "keyDetails": [
+          "холодный свет мониторов",
+          "остывший кофе",
+          "огни города"
+        ],
+        "title": "Deadline and the cold light of monitors",
+        "caption": "the city sleeps, and I am hunting one bug"
       },
-      "music": { "bpm": 124, "energy": 0.64, "major": false, "measured": true }
+      "music": {
+        "bpm": 124,
+        "energy": 0.64,
+        "major": false,
+        "measured": true
+      },
+      "i18n": {
+        "ru": {
+          "title": "Дедлайн и холодный свет мониторов",
+          "caption": "город спит, а я ищу один баг",
+          "text": "Сдача проекта завтра, а в коде всё ещё баг. Сижу в пустом офисе один, мониторы светят холодным светом, кофе давно остыл. За окном огни города, а я листаю логи и злюсь на себя."
+        }
+      }
     },
     {
       "id": "demo-beach-friends",
       "date": "2026-08-09",
-      "text": "Последний вечер у моря. Сидели вчетвером на пледе, Даня играл на гитаре, мы смеялись так, что болели щёки. Песок был ещё тёплый, а солнце садилось прямо в воду.",
-      "photos": ["/demo/photos/beach.png"],
+      "text": "Last evening by the sea. Four of us on a blanket, Danya playing guitar, we laughed so hard our cheeks hurt. The sand was still warm, and the sun set right into the water.",
+      "photos": [
+        "/demo/photos/beach.png"
+      ],
       "song": {
         "title": "Dreams",
         "artist": "Fleetwood Mac",
@@ -63,12 +120,40 @@
         "source": "itunes"
       },
       "text_analysis": {
-        "valence": 0.88, "energy": 0.6, "intimacy": 0.9, "timeOfDay": "evening", "season": "summer",
-        "places": ["море", "пляж"], "people": ["Даня", "друзья"], "keyDetails": ["гитара", "тёплый песок", "солнце в воде"],
-        "title": "Закат, гитара и тёплый песок",
-        "caption": "мы смеялись, пока солнце не утонуло"
+        "valence": 0.88,
+        "energy": 0.6,
+        "intimacy": 0.9,
+        "timeOfDay": "evening",
+        "season": "summer",
+        "places": [
+          "море",
+          "пляж"
+        ],
+        "people": [
+          "Даня",
+          "друзья"
+        ],
+        "keyDetails": [
+          "гитара",
+          "тёплый песок",
+          "солнце в воде"
+        ],
+        "title": "Sunset, a guitar and warm sand",
+        "caption": "we laughed until the sun went under"
       },
-      "music": { "bpm": 120, "energy": 0.77, "major": true, "measured": true }
+      "music": {
+        "bpm": 120,
+        "energy": 0.77,
+        "major": true,
+        "measured": true
+      },
+      "i18n": {
+        "ru": {
+          "title": "Закат, гитара и тёплый песок",
+          "caption": "мы смеялись, пока солнце не утонуло",
+          "text": "Последний вечер у моря. Сидели вчетвером на пледе, Даня играл на гитаре, мы смеялись так, что болели щёки. Песок был ещё тёплый, а солнце садилось прямо в воду."
+        }
+      }
     }
   ]
 }

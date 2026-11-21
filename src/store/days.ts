@@ -2,6 +2,7 @@
 import { explain } from '../system/explain';
 import { mergeMood } from '../system/mood';
 import { deriveTokens, type RuleContext } from '../system/rules';
+import type { Lang } from '../i18n/core';
 import type { DayEntry } from '../types';
 
 export const ruleContext = (day: Pick<DayEntry, 'analysis' | 'song'>): RuleContext => ({
@@ -16,6 +17,13 @@ export function withCurrentRules(day: DayEntry): DayEntry {
   return { ...day, mood, tokens };
 }
 
-export const reasonsFor = (day: DayEntry) => explain(day.tokens, day.mood, ruleContext(day));
+export const reasonsFor = (day: DayEntry, lang: Lang = 'en') => explain(day.tokens, day.mood, ruleContext(day), lang);
+
+/** The entry in the interface language when a translation exists (demo days). */
+export function localize(day: DayEntry, lang: Lang): DayEntry & { textLang: string } {
+  const tr = day.i18n?.[lang];
+  if (tr) return { ...day, ...tr, textLang: lang };
+  return { ...day, textLang: day.i18n ? 'en' : '' };
+}
 
 export const tokensKey = (day: Pick<DayEntry, 'tokens' | 'id'>) => `${day.id}:${JSON.stringify(day.tokens)}`;

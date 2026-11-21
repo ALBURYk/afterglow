@@ -1,5 +1,6 @@
 // Voice-over of the day: ElevenLabs via /api/tts (cached as mp3 in Dexie), pre-rendered mp3 for demo days,
 // browser speech synthesis as the last fallback so «Послушать» always works.
+import { getLang, localeOf } from '../i18n';
 import { authFetch } from '../store/auth';
 import { db } from '../store/db';
 import type { DayEntry, VoiceProfile } from '../types';
@@ -28,10 +29,12 @@ async function fetchTts(day: DayEntry): Promise<Blob | null> {
   }
 }
 
-async function demoVoice(day: DayEntry): Promise<Blob | null> {
+type Voiced = DayEntry & { textLang?: string };
+
+async function demoVoice(day: Voiced): Promise<Blob | null> {
   if (!day.isDemo) return null;
   try {
-    const res = await fetch(`/demo/voice/${day.id}.mp3`);
+    const res = await fetch(`/demo/voice/${day.id}.${day.textLang || 'en'}.mp3`);
     if (!res.ok || !res.headers.get('content-type')?.includes('audio')) return null;
     return await res.blob();
   } catch {
@@ -39,10 +42,21 @@ async function demoVoice(day: DayEntry): Promise<Blob | null> {
   }
 }
 
+// demo days speak in the interface language — keep their voices per language in memory
+const demoCache = new Map<string, Blob>();
+
 /** Cached mp3 → demo mp3 → fresh TTS (then cached). null = use browser speech. */
-export async function getVoice(day: DayEntry): Promise<Blob | null> {
+export async function getVoice(day: Voiced): Promise<Blob | null> {
+  if (day.isDemo) {
+    const key = `${day.id}:${day.textLang || 'en'}`;
+    const hit = demoCache.get(key);
+    if (hit) return hit;
+    const blob = (await demoVoice(day)) ?? (await fetchTts(day));
+    if (blob) demoCache.set(key, blob);
+    return blob;
+  }
   if (day.voice) return day.voice;
-  const blob = (await demoVoice(day)) ?? (await fetchTts(day));
+  const blob = await fetchTts(day);
   if (blob) await db.days.update(day.id, { voice: blob }).catch(() => undefined);
   return blob;
 }
@@ -55,9 +69,11 @@ export function browserSpeak(text: string, profile: VoiceProfile, onEnd: () => v
     return () => undefined;
   }
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ru-RU';
-  const ru = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('ru'));
-  if (ru.length) u.voice = ru[0];
+  // speak in the language of the entry itself, not of the interface
+  u.lang = /[әғқңөұүһі]/i.test(text) ? 'kk-KZ' : /[а-яё]/i.test(text) ? 'ru-RU' : localeOf(getLang());
+  const prefix = u.lang.slice(0, 2);
+  const match = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  if (match.length) u.voice = match[0];
   u.rate = profile.rate;
   u.pitch = profile.kind === 'low' ? 0.8 : profile.kind === 'lively' ? 1.15 : 1;
   u.onend = onEnd;

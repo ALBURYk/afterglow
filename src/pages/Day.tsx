@@ -8,11 +8,12 @@ import type { SceneEngine } from '../render/engine';
 import { recordScene } from '../render/recorder';
 import { Scene } from '../render/Scene';
 import { db, getDay } from '../store/db';
-import { reasonsFor, tokensKey, withCurrentRules } from '../store/days';
+import { localize, reasonsFor, tokensKey, withCurrentRules } from '../store/days';
 import { downloadDayFolder, folderName } from '../store/zip';
 import type { DayEntry } from '../types';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 import { WhyPanel } from '../ui/WhyPanel';
+import { useT } from '../i18n';
 
 type VoiceState = 'idle' | 'loading' | 'speaking';
 
@@ -60,13 +61,16 @@ function useVoiceOver(day: DayEntry | null | undefined) {
   return { state, toggle };
 }
 
-const fmtDate = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fmtDate = (iso: string, locale: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Day folder: the living memory + everything it was made of. */
 export function Day() {
+  const t = useT();
   const { id = '' } = useParams();
-  const [day, setDay] = useState<DayEntry | null | undefined>(undefined);
+  const [stored, setDay] = useState<DayEntry | null | undefined>(undefined);
+  // demo days follow the interface language
+  const day = useMemo(() => (stored ? localize(stored, t.lang) : stored), [stored, t.lang]);
   const [why, setWhy] = useState(false);
   const [zipping, setZipping] = useState(false);
   const voice = useVoiceOver(day);
@@ -92,7 +96,7 @@ export function Day() {
     };
   }, [id]);
 
-  const reasons = useMemo(() => (day ? reasonsFor(day) : []), [day]);
+  const reasons = useMemo(() => (day ? reasonsFor(day, t.lang) : []), [day, t.lang]);
   const photoUrls = useMemo(() => (day ? day.photos.map((p) => URL.createObjectURL(p)) : []), [day]);
   useEffect(() => () => photoUrls.forEach(URL.revokeObjectURL), [photoUrls]);
 
@@ -100,8 +104,8 @@ export function Day() {
   if (day === null)
     return (
       <section className="space-y-4 py-20 text-center">
-        <h1 className="font-display text-4xl">Этого дня нет в архиве</h1>
-        <Link to="/archive" className="underline underline-offset-4 opacity-70">в архив</Link>
+        <h1 className="font-display text-4xl">{t('day.missing')}</h1>
+        <Link to="/archive" className="underline underline-offset-4 opacity-70">{t('day.toArchive')}</Link>
       </section>
     );
 
@@ -163,17 +167,17 @@ export function Day() {
           />
           <div className="flex flex-wrap gap-2">
             <GlassButton onClick={voice.toggle} className="w-full whitespace-nowrap">
-              {voice.state === 'loading' ? 'Готовлю голос…' : voice.state === 'speaking' ? '■ Остановить' : '▶ Послушать день'}
+              {voice.state === 'loading' ? t('day.listen.loading') : voice.state === 'speaking' ? t('day.listen.stop') : t('day.listen')}
             </GlassButton>
-            <GlassButton onClick={() => setWhy(true)} className="flex-1 whitespace-nowrap">Почему так выглядит?</GlassButton>
+            <GlassButton onClick={() => setWhy(true)} className="flex-1 whitespace-nowrap">{t('day.why')}</GlassButton>
             <GlassButton onClick={download} disabled={zipping} className="flex-1 whitespace-nowrap">
-              {zipping ? 'Складываю…' : 'Скачать папку'}
+              {zipping ? t('day.download.busy') : t('day.download')}
             </GlassButton>
             <GlassButton onClick={saveVideo} disabled={recording !== null} className="relative w-full overflow-hidden whitespace-nowrap">
               {recording !== null && (
                 <span className="absolute inset-y-0 left-0 -z-10 bg-white/15 transition-[width]" style={{ width: `${Math.round(recording * 100)}%` }} />
               )}
-              {recording !== null ? `● Запись ${Math.ceil(20 - recording * 20)} с` : video ? 'Сохранить видео ещё раз' : 'Сохранить видео (20 с)'}
+              {recording !== null ? t('day.video.rec', { s: Math.ceil(20 - recording * 20) }) : video ? t('day.video.again') : t('day.video')}
             </GlassButton>
           </div>
         </div>
@@ -182,7 +186,7 @@ export function Day() {
           <div>
             <p className="text-xs uppercase tracking-[0.25em] opacity-60">📁 {folderName(day)}</p>
             <h1 className="mt-3 font-display text-4xl leading-tight sm:text-5xl">{day.title}</h1>
-            <p className="mt-2 text-sm opacity-60">{fmtDate(day.date)}</p>
+            <p className="mt-2 text-sm opacity-60">{fmtDate(day.date, t.locale)}</p>
           </div>
 
           <p className="whitespace-pre-line font-display text-xl leading-relaxed opacity-90">{day.text}</p>
@@ -209,7 +213,7 @@ export function Day() {
             </div>
             {day.song.externalUrl && (
               <a href={day.song.externalUrl} target="_blank" rel="noreferrer" className="shrink-0 pr-2 text-sm underline underline-offset-4 opacity-80">
-                открыть
+                {t('day.song.open')}
               </a>
             )}
           </LiquidGlass>

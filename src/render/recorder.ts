@@ -1,6 +1,7 @@
 // Video export: the WebGL scene + the constant frame (date, folder title, handwritten caption) + the song → webm.
 import type { DayEntry } from '../types';
 import type { SceneEngine } from './engine';
+import { getLang, localeOf } from '../i18n';
 import { CAPTION_FONT, CAPTION_START, captionCharDelay, captionScale, fmtSceneDate, SIZES } from './layout';
 
 export const VIDEO_W = 1080;
@@ -98,7 +99,7 @@ export async function recordScene({ engine, audio, day, seconds = 20, onProgress
     ctx.font = `${sz.date}px 'Inter', sans-serif`;
     (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${sz.date * 0.25}px`;
     const top = VIDEO_H * 0.032;
-    ctx.fillText(fmtSceneDate(day.date).toUpperCase(), padX, top);
+    ctx.fillText(fmtSceneDate(day.date, localeOf(getLang())).toLocaleUpperCase(), padX, top);
     (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '0px';
     ctx.globalAlpha = 1;
     ctx.font = `italic ${sz.title}px 'Cormorant Garamond', serif`;

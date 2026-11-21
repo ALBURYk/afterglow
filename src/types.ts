@@ -110,4 +110,6 @@ export type DayEntry = {
   cover?: Blob; // still frame of the scene for the archive
   coverKey?: string; // tokens the cover was rendered with
   isDemo?: boolean;
+  /** translations of the entry (demo days follow the interface language) */
+  i18n?: Partial<Record<string, { title: string; caption: string; text: string }>>;
 };

@@ -4,8 +4,11 @@ import { AccountChip } from '../ui/AccountChip';
 import { AuthGate } from '../ui/AuthGate';
 import { Ambient } from '../ui/Ambient';
 import { LiquidGlass } from '../ui/glass/LiquidGlass';
+import { useT } from '../i18n';
+import { LanguagePicker } from '../ui/LanguagePicker';
 
 export function Layout() {
+  const t = useT();
   const navigate = useNavigate();
   // soft gate: offer sign-in before the archive, never block it
   const toArchive = (e: React.MouseEvent) => {
@@ -20,9 +23,10 @@ export function Layout() {
       <header className="sticky top-3 z-20 mx-auto flex w-fit justify-center px-3 sm:top-4">
         <LiquidGlass radius={999} depth={22} className="flex items-center gap-1 p-1 text-sm">
           <NavLink to="/" className="px-3 font-display text-lg italic sm:px-4">Afterglow</NavLink>
-          <NavLink to="/" end className={link}>Новый день</NavLink>
-          <NavLink to="/archive" onClick={toArchive} className={link}>Архив</NavLink>
+          <NavLink to="/" end className={link}>{t('nav.new')}</NavLink>
+          <NavLink to="/archive" onClick={toArchive} className={link}>{t('nav.archive')}</NavLink>
           <AccountChip />
+          <LanguagePicker />
         </LiquidGlass>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-10 sm:pt-14">
@@ -30,7 +34,7 @@ export function Layout() {
       </main>
       <AuthGate />
       <footer className="pb-6 pt-4 text-center text-xs tracking-[0.2em] opacity-45">
-        СДЕЛАНО BY <span className="font-display text-sm italic tracking-normal opacity-100">PlasmaCore™</span>
+        {t('footer.made')} <span className="font-display text-sm italic tracking-normal opacity-100">PlasmaCore™</span>
       </footer>
     </div>
   );

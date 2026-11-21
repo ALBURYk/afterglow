@@ -3,16 +3,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { renderCover } from '../render/cover';
 import { db } from '../store/db';
-import { withCurrentRules, tokensKey } from '../store/days';
+import { localize, withCurrentRules, tokensKey } from '../store/days';
 import { ensureDemoDays } from '../store/demo';
-import { STYLES } from '../system/styles';
 import type { DayEntry } from '../types';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
+import { useT } from '../i18n';
 
 const monthKey = (iso: string) => iso.slice(0, 7);
-const monthLabel = (key: string) =>
-  new Date(`${key}-15T12:00:00`).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' }).replace(' г.', '');
-const fmtDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+const monthLabel = (key: string, locale: string) =>
+  new Date(`${key}-15T12:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' }).replace(' г.', '');
+const fmtDate = (iso: string, locale: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' });
 
 function useDays() {
   const [days, setDays] = useState<DayEntry[] | null>(null);
@@ -54,30 +54,32 @@ function useDays() {
 }
 
 export function Archive() {
+  const t = useT();
   const navigate = useNavigate();
   const { days, covers } = useDays();
   const [query, setQuery] = useState('');
   const [month, setMonth] = useState<string | null>(null);
 
-  const months = useMemo(() => [...new Set((days ?? []).map((d) => monthKey(d.date)))], [days]);
+  const view = useMemo(() => (days ?? []).map((d) => localize(d, t.lang)), [days, t.lang]);
+  const months = useMemo(() => [...new Set(view.map((d) => monthKey(d.date)))], [view]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (days ?? []).filter((d) => {
+    return view.filter((d) => {
       if (month && monthKey(d.date) !== month) return false;
       if (!q) return true;
       return [d.title, d.text, d.caption, ...d.analysis.text.places, ...d.analysis.text.keyDetails].join(' ').toLowerCase().includes(q);
     });
-  }, [days, query, month]);
+  }, [view, query, month]);
 
   return (
     <section className="space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="font-display text-5xl sm:text-6xl">Архив</h1>
-          <p className="mt-2 opacity-60">{days ? `${days.length} ${plural(days.length)} в дневнике` : 'открываю дневник…'}</p>
+          <h1 className="font-display text-5xl sm:text-6xl">{t('archive.title')}</h1>
+          <p className="mt-2 opacity-60">{days ? t('archive.count', { n: days.length }) : t('archive.opening')}</p>
         </div>
-        <GlassButton onClick={() => navigate('/')}>+ Записать день</GlassButton>
+        <GlassButton onClick={() => navigate('/')}>{t('archive.write')}</GlassButton>
       </header>
 
       {days && days.length > 0 && (
@@ -87,7 +89,7 @@ export function Archive() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Поиск по названию и тексту дня"
+              placeholder={t('archive.search')}
               className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-white/35"
             />
           </LiquidGlass>
@@ -99,7 +101,7 @@ export function Archive() {
                   onClick={() => setMonth(m)}
                   className={`rounded-full px-4 py-1.5 transition ${month === m ? 'bg-white/20' : 'bg-white/5 opacity-70 hover:opacity-100'}`}
                 >
-                  {m ? monthLabel(m) : 'все месяцы'}
+                  {m ? monthLabel(m, t.locale) : t('archive.allMonths')}
                 </button>
               ))}
             </div>
@@ -108,7 +110,7 @@ export function Archive() {
       )}
 
       {days && days.length === 0 && (
-        <p className="py-20 text-center font-display text-2xl opacity-70">Пока пусто — запиши первый день.</p>
+        <p className="py-20 text-center font-display text-2xl opacity-70">{t('archive.empty')}</p>
       )}
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3">
@@ -130,12 +132,12 @@ export function Archive() {
                   <div className="absolute inset-0 animate-pulse" style={{ background: `linear-gradient(160deg, ${d.tokens.palette.slice(1, 4).join(', ')})`, opacity: 0.35 }} />
                 )}
                 {/* constant frame elements, same as in the scene */}
-                <div className="absolute inset-x-[6%] top-[3.5%] text-[clamp(8px,1.1vw,11px)] uppercase tracking-[0.25em] opacity-70">{fmtDate(d.date)}</div>
+                <div className="absolute inset-x-[6%] top-[3.5%] text-[clamp(8px,1.1vw,11px)] uppercase tracking-[0.25em] opacity-70">{fmtDate(d.date, t.locale)}</div>
               </div>
               <div>
                 <h2 className="font-display text-xl leading-tight sm:text-2xl">{d.title}</h2>
                 <p className="mt-1 text-xs uppercase tracking-[0.2em] opacity-50">
-                  {STYLES[d.tokens.style].name} · {d.song.title}
+                  {t(`style.${d.tokens.style}.name`)} · {d.song.title}
                 </p>
               </div>
             </Link>
@@ -143,14 +145,8 @@ export function Archive() {
         ))}
       </div>
 
-      {days && days.length > 0 && shown.length === 0 && <p className="text-center opacity-60">Ничего не нашлось.</p>}
+      {days && days.length > 0 && shown.length === 0 && <p className="text-center opacity-60">{t('archive.notFound')}</p>}
     </section>
   );
 }
 
-function plural(n: number) {
-  const m10 = n % 10, m100 = n % 100;
-  if (m10 === 1 && m100 !== 11) return 'день';
-  if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'дня';
-  return 'дней';
-}

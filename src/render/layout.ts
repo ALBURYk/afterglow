@@ -11,8 +11,8 @@ const CAPTION_SIZE: Record<CaptionFont, number> = { caveat: 1, marck: 0.9, amati
 
 export const CAPTION_START = 1.2; // s before the hand starts writing
 
-export const fmtSceneDate = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+export const fmtSceneDate = (iso: string, locale: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Faster songs write faster. */
 export const captionCharDelay = (tokens: DesignTokens) => Math.min(0.09, Math.max(0.03, 30 / (tokens.pulseBpm * 12)));

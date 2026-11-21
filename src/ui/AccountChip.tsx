@@ -1,13 +1,15 @@
 import { authEnabled, requestAuth, signOut, useUser } from '../store/auth';
 import { refreshQuota } from '../store/quota';
+import { useT } from '../i18n';
 
 export function AccountChip() {
+  const t = useT();
   const user = useUser();
   if (!authEnabled) return null;
   if (!user)
     return (
       <button onClick={() => requestAuth('manual').then(refreshQuota)} className="rounded-full px-3 py-2 opacity-70 transition hover:opacity-100 sm:px-4">
-        Войти
+        {t('nav.signin')}
       </button>
     );
   return (
@@ -16,7 +18,7 @@ export function AccountChip() {
         signOut();
         void refreshQuota();
       }}
-      title={`${user.email} — выйти`}
+      title={t('nav.signout', { email: user.email })}
       className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 opacity-90 hover:opacity-100"
     >
       {user.picture ? (

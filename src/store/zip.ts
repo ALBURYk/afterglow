@@ -1,5 +1,6 @@
-// «Скачать папку»: the day as a folder — text, photos, song link (never the audio), cover, reasons, voice, video.
+// «Download folder»: the day as a folder — text, photos, song link (never the audio), cover, reasons, voice, video.
 import JSZip from 'jszip';
+import { getLang, localeOf, translate } from '../i18n';
 import type { DayEntry } from '../types';
 
 const ext = (b: Blob, fallback: string) => {
@@ -14,7 +15,7 @@ export const folderName = (day: Pick<DayEntry, 'date' | 'title'>) => `${day.date
 export async function downloadDayFolder(day: DayEntry, reasons: string[], extra?: { video?: Blob }) {
   const zip = new JSZip();
   const dir = zip.folder(folderName(day))!;
-  const date = new Date(`${day.date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = new Date(`${day.date}T12:00:00`).toLocaleDateString(localeOf(getLang()), { day: 'numeric', month: 'long', year: 'numeric' });
 
   dir.file('text.txt', `${day.title}\n${date}\n\n${day.text}\n\n— ${day.caption}\n`);
   day.photos.forEach((p, i) => dir.file(`photos/photo-${i + 1}.${ext(p, 'jpg')}`, p));
@@ -28,13 +29,13 @@ export async function downloadDayFolder(day: DayEntry, reasons: string[], extra?
         genre: day.song.genre,
         link: day.song.externalUrl ?? null,
         preview: day.song.previewUrl ?? null,
-        note: 'Только ссылка на песню и официальное превью — сам трек в папку не кладём.',
+        note: translate(getLang(), 'zip.songNote'),
       },
       null,
       2,
     ),
   );
-  dir.file('why.txt', `Почему так выглядит\n\n${reasons.map((r) => `• ${r}`).join('\n')}\n`);
+  dir.file('why.txt', `${translate(getLang(), 'zip.why')}\n\n${reasons.map((r) => `• ${r}`).join('\n')}\n`);
   if (day.cover) dir.file('memory.jpg', day.cover);
   if (day.voice) dir.file('voice.mp3', day.voice);
   if (extra?.video) dir.file('memory.webm', extra.video);

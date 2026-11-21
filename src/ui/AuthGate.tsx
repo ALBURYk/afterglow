@@ -1,19 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef } from 'react';
-import { dismissGate, renderGoogleButton, useGate, type GateReason } from '../store/auth';
+import { dismissGate, renderGoogleButton, useGate } from '../store/auth';
 import { LIMIT_GUEST, LIMIT_USER } from './QuotaBadge';
 import { LiquidGlass } from './glass/LiquidGlass';
+import { useT, type Key } from '../i18n';
 
-const COPY: Record<GateReason, { title: string; text: string }> = {
-  saved: { title: 'Сохрани свой дневник', text: 'Этот день уже в папке. Войди через Google — дневник станет твоим, а новых воспоминаний будет больше.' },
-  archive: { title: 'Архив твоих дней', text: 'Войди через Google, чтобы архив был твоим. Можно и без входа — дни хранятся в этом браузере.' },
-  download: { title: 'Папка дня', text: 'Войди через Google, чтобы сохранить папку за собой. Скачать можно и без входа.' },
-  quota: { title: 'На сегодня всё', text: `Бесплатные воспоминания на сегодня закончились. С входом через Google — ${LIMIT_USER} в день вместо ${LIMIT_GUEST}.` },
-  manual: { title: 'Вход', text: `С Google-аккаунтом дневник твой, а воспоминаний — ${LIMIT_USER} в день.` },
-};
 
-/** Soft sign-in: never blocks — «Продолжить без входа» is always there. */
+/** Soft sign-in: never blocks — «continue without signing in» is always there. */
 export function AuthGate() {
+  const t = useT();
   const gate = useGate();
   const btn = useRef<HTMLDivElement>(null);
 
@@ -21,7 +16,8 @@ export function AuthGate() {
     if (gate && btn.current) void renderGoogleButton(btn.current);
   }, [gate]);
 
-  const copy = gate ? COPY[gate.reason] : null;
+  const vars = { user: LIMIT_USER, guest: LIMIT_GUEST };
+  const copy = gate ? { title: t(`gate.${gate.reason}.title` as Key), text: t(`gate.${gate.reason}.text` as Key, vars) } : null;
   return (
     <AnimatePresence>
       {gate && copy && (
@@ -32,7 +28,7 @@ export function AuthGate() {
               <p className="text-sm leading-relaxed opacity-75">{copy.text}</p>
               <div ref={btn} className="flex min-h-11 justify-center" />
               <button onClick={dismissGate} className="text-sm underline underline-offset-4 opacity-70 hover:opacity-100">
-                {gate.reason === 'quota' || gate.reason === 'manual' ? 'Закрыть' : 'Продолжить без входа'}
+                {gate.reason === 'quota' || gate.reason === 'manual' ? t('gate.close') : t('gate.continue')}
               </button>
             </LiquidGlass>
           </motion.div>

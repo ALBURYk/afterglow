@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { previewSrc } from '../analysis/music';
 import type { DayEntry } from '../types';
 import { loadPhoto, SceneEngine } from './engine';
+import { useT } from '../i18n';
 import { CAPTION_FONT, CAPTION_START, captionCharDelay, captionScale as captionScaleFor, fmtSceneDate as fmtDate } from './layout';
 
 export type SceneDay = Pick<DayEntry, 'id' | 'date' | 'title' | 'caption' | 'tokens' | 'photos' | 'song' | 'songFile'>;
@@ -21,6 +22,7 @@ type Props = {
 
 /** The constant 4:5 frame: date top-left, folder title, shader layer, handwritten caption at the bottom. */
 export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, className = '' }: Props) {
+  const t = useT();
   const host = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [ready, setReady] = useState(false);
@@ -102,7 +104,7 @@ export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, c
       {/* constant layout: date + title (top-left), caption (bottom) */}
       <div className="pointer-events-none absolute inset-x-[6%] top-[3.2%]">
         <div className="uppercase tracking-[0.25em] opacity-70" style={{ fontSize: 'min(2.4cqw, 13px)' }}>
-          {fmtDate(day.date)}
+          {fmtDate(day.date, t.locale)}
         </div>
         <div className="font-display italic leading-tight" style={{ fontSize: 'min(5.2cqw, 30px)' }}>
           {day.title}
@@ -133,7 +135,7 @@ export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, c
           onClick={startSound}
           className="absolute right-[4%] top-[3%] rounded-full border border-white/30 bg-black/30 px-3 py-1 text-xs text-white backdrop-blur-md"
         >
-          ▶ включить песню
+          {t('scene.play')}
         </button>
       )}
     </div>

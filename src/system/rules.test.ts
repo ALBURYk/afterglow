@@ -149,3 +149,18 @@ describe('explain', () => {
     }
   });
 });
+
+describe('explain in every language', async () => {
+  const { LANGS } = await import('../i18n/core');
+  it.each(LANGS.map((l) => l.code))('%s: 6 complete reasons, no missing keys', (lang) => {
+    for (const f of FIXTURES) {
+      const { mood, tokens } = run(f);
+      const reasons = explain(tokens, mood, { songYear: f.song.year, songGenre: f.song.genre }, lang);
+      expect(reasons).toHaveLength(6);
+      reasons.forEach((r) => {
+        expect(r).toContain('→');
+        expect(r).not.toMatch(/\{\w+\}|ex\.|style\./);
+      });
+    }
+  });
+});

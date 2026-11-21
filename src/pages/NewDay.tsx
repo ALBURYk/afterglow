@@ -8,18 +8,13 @@ import { saveDay } from '../store/db';
 import { QuotaError, refreshQuota } from '../store/quota';
 import { QuotaBadge } from '../ui/QuotaBadge';
 import type { DayEntry, SongRef } from '../types';
+import { useT, type Key } from '../i18n';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 
-const STEPS = ['Текст', 'Фото', 'Песня'] as const;
+const STEPS: Key[] = ['new.step.text', 'new.step.photos', 'new.step.song'];
 const MAX_PHOTOS = 6;
 
-const PHASES: Record<string, string> = {
-  text: 'Читаю, каким был день',
-  photo: 'Смотрю на свет в фотографиях',
-  music: 'Слушаю песню: темп, лад, энергию',
-  rules: 'Подбираю краски и ритм',
-  save: 'Складываю всё в папку дня',
-};
+const PHASE_KEY = (p: string) => `new.phase.${p}` as Key;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -31,6 +26,7 @@ const page = {
 };
 
 export function NewDay() {
+  const t = useT();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [text, setText] = useState('');
@@ -59,12 +55,12 @@ export function NewDay() {
     } catch (e) {
       setStep(2);
       if (e instanceof QuotaError) {
-        setError('Бесплатные воспоминания на сегодня закончились.');
+        setError(t('new.error.quota'));
         void requestAuth('quota').then(refreshQuota);
         return;
       }
       console.warn('build: failed', (e as Error).message);
-      setError('Не получилось собрать день. Попробуй ещё раз.');
+      setError(t('new.error.failed'));
     }
   };
 
@@ -78,7 +74,7 @@ export function NewDay() {
                 onClick={() => i < step && setStep(i)}
                 className={`transition ${i === step ? 'opacity-100' : i < step ? 'opacity-60 hover:opacity-100' : 'opacity-25'}`}
               >
-                {String(i + 1).padStart(2, '0')} · {s}
+                {String(i + 1).padStart(2, '0')} · {t(s)}
               </button>
               {i < STEPS.length - 1 && <span className="h-px w-4 bg-white/20 sm:w-8" />}
             </li>
@@ -89,21 +85,21 @@ export function NewDay() {
       <AnimatePresence mode="wait">
         {step === 0 && (
           <motion.div key="text" {...page} className="space-y-8">
-            <h1 className="font-display text-5xl leading-[1.02] sm:text-7xl">Каким был<br />твой день?</h1>
+            <h1 className="whitespace-pre-line font-display text-5xl leading-[1.02] sm:text-7xl">{t('new.title')}</h1>
             <textarea
               autoFocus
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={6}
-              placeholder="Где ты был, с кем, что запомнилось — запах, свет, слово…"
+              placeholder={t('new.placeholder')}
               className="w-full resize-none bg-transparent font-display text-2xl leading-snug outline-none placeholder:text-white/25 sm:text-3xl"
             />
             <div className="flex flex-wrap items-center justify-between gap-4">
               <label className="text-sm opacity-60">
-                дата{' '}
+                {t('new.date')}{' '}
                 <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value || today())} className="bg-transparent outline-none [color-scheme:dark]" />
               </label>
-              <GlassButton disabled={text.trim().length < 10} onClick={() => setStep(1)}>Дальше →</GlassButton>
+              <GlassButton disabled={text.trim().length < 10} onClick={() => setStep(1)}>{t('new.next')}</GlassButton>
             </div>
             <QuotaBadge />
           </motion.div>
@@ -111,24 +107,24 @@ export function NewDay() {
 
         {step === 1 && (
           <motion.div key="photos" {...page} className="space-y-8">
-            <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">Покажи, как он выглядел</h1>
+            <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">{t('new.photos.title')}</h1>
             <PhotoDrop photos={photos} onChange={setPhotos} />
             <div className="flex justify-between">
-              <button onClick={() => setStep(0)} className="opacity-60 hover:opacity-100">← назад</button>
-              <GlassButton disabled={!photos.length} onClick={() => setStep(2)}>Дальше →</GlassButton>
+              <button onClick={() => setStep(0)} className="opacity-60 hover:opacity-100">{t('new.back')}</button>
+              <GlassButton disabled={!photos.length} onClick={() => setStep(2)}>{t('new.next')}</GlassButton>
             </div>
           </motion.div>
         )}
 
         {step === 2 && (
           <motion.div key="song" {...page} className="space-y-8">
-            <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">Какая песня звучала?</h1>
+            <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">{t('new.song.title')}</h1>
             <SongPicker song={song} onPick={(s, f) => { setSong(s); setSongFile(f); }} />
             {error && <p className="text-sm text-red-300">{error}</p>}
             <QuotaBadge />
             <div className="flex justify-between">
-              <button onClick={() => setStep(1)} className="opacity-60 hover:opacity-100">← назад</button>
-              <GlassButton disabled={!song} onClick={build} className="font-medium">Собрать воспоминание</GlassButton>
+              <button onClick={() => setStep(1)} className="opacity-60 hover:opacity-100">{t('new.back')}</button>
+              <GlassButton disabled={!song} onClick={build} className="font-medium">{t('new.build')}</GlassButton>
             </div>
           </motion.div>
         )}
@@ -138,7 +134,7 @@ export function NewDay() {
             <Assembling palette={built?.tokens.palette} />
             <AnimatePresence mode="wait">
               <motion.p key={phase} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 0.8, y: 0 }} exit={{ opacity: 0, y: -8 }} className="text-lg">
-                {PHASES[phase]}…
+                {t(PHASE_KEY(phase))}…
               </motion.p>
             </AnimatePresence>
             {built && (
@@ -154,6 +150,7 @@ export function NewDay() {
 }
 
 function PhotoDrop({ photos, onChange }: { photos: File[]; onChange: (f: File[]) => void }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const urls = useMemo(() => photos.map((p) => URL.createObjectURL(p)), [photos]);
@@ -176,8 +173,8 @@ function PhotoDrop({ photos, onChange }: { photos: File[]; onChange: (f: File[])
         className={`flex h-48 w-full flex-col items-center justify-center gap-2 transition ${over ? 'scale-[1.01]' : ''}`}
         tint={over ? 'rgba(255,255,255,0.16)' : undefined}
       >
-        <span className="font-display text-2xl">Перетащи фото сюда</span>
-        <span className="text-sm opacity-60">или нажми, чтобы выбрать · до {MAX_PHOTOS}</span>
+        <span className="font-display text-2xl">{t('new.drop.title')}</span>
+        <span className="text-sm opacity-60">{t('new.drop.hint', { n: MAX_PHOTOS })}</span>
       </LiquidGlass>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
       {urls.length > 0 && (
@@ -188,7 +185,7 @@ function PhotoDrop({ photos, onChange }: { photos: File[]; onChange: (f: File[])
               <button
                 onClick={() => onChange(photos.filter((_, j) => j !== i))}
                 className="absolute right-1 top-1 rounded-full bg-black/50 px-2 text-sm opacity-80 hover:opacity-100"
-                aria-label="Убрать фото"
+                aria-label={t('new.photo.remove')}
               >
                 ×
               </button>
@@ -201,6 +198,7 @@ function PhotoDrop({ photos, onChange }: { photos: File[]; onChange: (f: File[])
 }
 
 function SongPicker({ song, onPick }: { song: SongRef | null; onPick: (s: SongRef, file?: File) => void }) {
+  const t = useT();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SongRef[]>([]);
   const [loading, setLoading] = useState(false);
@@ -235,10 +233,10 @@ function SongPicker({ song, onPick }: { song: SongRef | null; onPick: (s: SongRe
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && find()}
-          placeholder="Исполнитель и название — или ссылка Spotify / Apple Music / YouTube"
+          placeholder={t('new.song.placeholder')}
           className="min-w-0 flex-1 bg-transparent py-2 outline-none placeholder:text-white/35"
         />
-        <GlassButton onClick={find} className="shrink-0 px-5 py-2">{loading ? '…' : 'Найти'}</GlassButton>
+        <GlassButton onClick={find} className="shrink-0 px-5 py-2">{loading ? '…' : t('new.song.find')}</GlassButton>
       </LiquidGlass>
 
       {results.length > 0 && (
@@ -255,7 +253,7 @@ function SongPicker({ song, onPick }: { song: SongRef | null; onPick: (s: SongRe
                   tint={selected ? 'rgba(255,255,255,0.18)' : undefined}
                   className="flex items-center gap-3 p-2"
                 >
-                  <button onClick={() => toggle(s)} className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg" aria-label="Послушать">
+                  <button onClick={() => toggle(s)} className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg" aria-label={t('new.song.listen')}>
                     {s.artworkUrl && <img src={s.artworkUrl} alt="" className="h-full w-full object-cover" />}
                     <span className="absolute inset-0 grid place-items-center bg-black/30 text-lg">{playing === src ? '❚❚' : '▶'}</span>
                   </button>
@@ -272,8 +270,8 @@ function SongPicker({ song, onPick }: { song: SongRef | null; onPick: (s: SongRe
       )}
 
       <div className="flex flex-wrap items-center gap-3 text-sm opacity-70">
-        <span>или свой файл</span>
-        <button onClick={() => fileInput.current?.click()} className="underline underline-offset-4">выбрать аудио</button>
+        <span>{t('new.song.file')}</span>
+        <button onClick={() => fileInput.current?.click()} className="underline underline-offset-4">{t('new.song.choose')}</button>
         <input
           ref={fileInput}
           type="file"
