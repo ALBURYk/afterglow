@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { browserSpeak, getVoice, speechText } from '../analysis/voice';
 import { renderCover } from '../render/cover';
 import { Scene } from '../render/Scene';
 import { db, getDay } from '../store/db';
@@ -9,6 +10,52 @@ import { downloadDayFolder, folderName } from '../store/zip';
 import type { DayEntry } from '../types';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 import { WhyPanel } from '../ui/WhyPanel';
+
+type VoiceState = 'idle' | 'loading' | 'speaking';
+
+/** Voice-over with music ducking: the song steps back while the day is read aloud. */
+function useVoiceOver(day: DayEntry | null | undefined) {
+  const [state, setState] = useState<VoiceState>('idle');
+  const stopRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => stopRef.current?.(), [day?.id]);
+
+  const toggle = async () => {
+    if (!day) return;
+    if (state !== 'idle') {
+      stopRef.current?.();
+      return;
+    }
+    setState('loading');
+    const done = () => {
+      stopRef.current = null;
+      setState('idle');
+    };
+    const blob = await getVoice(day);
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      const a = new Audio(url);
+      const finish = () => {
+        a.pause();
+        URL.revokeObjectURL(url);
+        done();
+      };
+      a.onended = finish;
+      stopRef.current = finish;
+      try {
+        await a.play();
+        setState('speaking');
+        return;
+      } catch {
+        finish();
+      }
+    }
+    stopRef.current = browserSpeak(speechText(day), day.tokens.voice, done);
+    setState('speaking');
+  };
+
+  return { state, toggle };
+}
 
 const fmtDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -19,6 +66,7 @@ export function Day() {
   const [day, setDay] = useState<DayEntry | null | undefined>(undefined);
   const [why, setWhy] = useState(false);
   const [zipping, setZipping] = useState(false);
+  const voice = useVoiceOver(day);
 
   useEffect(() => {
     let alive = true;
@@ -54,7 +102,8 @@ export function Day() {
           await db.days.update(d.id, { cover, coverKey: d.coverKey });
         }
       }
-      await downloadDayFolder(d, reasons);
+      const voiceBlob = d.voice ?? (await getVoice(d).catch(() => null));
+      await downloadDayFolder(voiceBlob ? { ...d, voice: voiceBlob } : d, reasons);
     } finally {
       setZipping(false);
     }
@@ -69,8 +118,11 @@ export function Day() {
         className="grid items-start gap-8 md:grid-cols-[minmax(0,28rem)_1fr]"
       >
         <div className="space-y-4">
-          <Scene key={day.id} day={day} />
+          <Scene key={day.id} day={day} musicVolume={voice.state === 'speaking' ? 0.18 : 0.9} />
           <div className="flex flex-wrap gap-2">
+            <GlassButton onClick={voice.toggle} className="w-full whitespace-nowrap">
+              {voice.state === 'loading' ? 'Готовлю голос…' : voice.state === 'speaking' ? '■ Остановить' : '▶ Послушать день'}
+            </GlassButton>
             <GlassButton onClick={() => setWhy(true)} className="flex-1 whitespace-nowrap">Почему так выглядит?</GlassButton>
             <GlassButton onClick={download} disabled={zipping} className="flex-1 whitespace-nowrap">
               {zipping ? 'Складываю…' : 'Скачать папку'}

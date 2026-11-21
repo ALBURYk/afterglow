@@ -23,11 +23,13 @@ type Props = {
   sound?: boolean;
   onEngine?: (engine: SceneEngine, audio: HTMLAudioElement | null) => void;
   onFps?: (fps: number) => void;
+  /** song volume 0..1 — lowered while the voice-over speaks (ducking) */
+  musicVolume?: number;
   className?: string;
 };
 
 /** The constant 4:5 frame: date top-left, folder title, shader layer, handwritten caption at the bottom. */
-export function Scene({ day, sound = true, onEngine, onFps, className = '' }: Props) {
+export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, className = '' }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [ready, setReady] = useState(false);
@@ -67,10 +69,27 @@ export function Scene({ day, sound = true, onEngine, onFps, className = '' }: Pr
   useEffect(() => {
     const a = audioRef.current;
     if (!a || !sound || !audioUrl) return;
-    a.volume = 0.9;
+    a.volume = musicVolume;
     a.play().then(() => setNeedsTap(false)).catch(() => setNeedsTap(true));
     return () => a.pause();
   }, [audioUrl, sound]);
+
+  // ducking: glide the song volume; a change of volume (a user action) is also a chance to start the song
+  useEffect(() => {
+    const a = audioRef.current;
+    if (!a || !sound) return;
+    if (a.paused) a.play().then(() => setNeedsTap(false)).catch(() => undefined);
+    const from = a.volume;
+    const t0 = performance.now();
+    let raf = 0;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / 450);
+      a.volume = from + (musicVolume - from) * k;
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [musicVolume, sound]);
 
   const startSound = () => {
     audioRef.current?.play().then(() => setNeedsTap(false)).catch(() => undefined);

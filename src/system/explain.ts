@@ -88,7 +88,7 @@ export function explain(t: DesignTokens, m: MoodVector, ctx?: Omit<RuleContext, 
 
   // 6. time of day / intimacy → light & voice
   const voice =
-    t.voice.kind === 'lively' ? 'живой быстрый голос' : t.voice.kind === 'low' ? 'низкий медленный голос' : t.voice.kind === 'warm' ? 'тёплый неторопливый голос' : 'тихий мягкий голос';
+    t.voice.kind === 'lively' ? 'живой быстрый голос' : t.voice.kind === 'low' ? (t.voice.rate > 1 ? 'низкий напряжённый голос' : 'низкий медленный голос') : t.voice.kind === 'warm' ? 'тёплый неторопливый голос' : 'тихий мягкий голос';
   const who = m.intimacy > 0.6 ? 'близкие рядом' : m.intimacy < 0.35 ? 'наедине с собой' : 'среди людей';
   reasons.push(`${TIME[m.timeOfDay]}, ${who} → ${m.timeOfDay === 'night' || m.timeOfDay === 'evening' ? 'цвета темнее, ' : ''}${voice} озвучки.`);
 

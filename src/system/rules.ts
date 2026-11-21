@@ -51,6 +51,8 @@ export function captionFontFor(year: number | undefined, genre: string | undefin
 }
 
 export function voiceFor(m: MoodVector): VoiceProfile {
+  // intense but heavy days: low voice, pushed pace (pressure, not play)
+  if (m.energy > 0.6 && m.valence < 0.45) return { kind: 'low', rate: 1.02 + 0.08 * m.tempo };
   if (m.energy > 0.6) return { kind: 'lively', rate: 1.08 + 0.1 * m.tempo };
   if (m.valence < 0.4 && m.energy < 0.45) return { kind: 'low', rate: 0.88 };
   if (m.intimacy > 0.6) return { kind: 'warm', rate: 0.95 };

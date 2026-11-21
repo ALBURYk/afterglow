@@ -102,6 +102,16 @@ describe('song always matters', () => {
   });
 });
 
+describe('voice-over follows the day', () => {
+  const run1 = (id: string) => run(FIXTURES.find((f) => f.id === id)!).tokens.voice;
+  it('tense night → low pushed voice, birthday → lively, rainy morning → calm', () => {
+    expect(run1('office-night')).toMatchObject({ kind: 'low' });
+    expect(run1('office-night').rate).toBeGreaterThan(1);
+    expect(run1('birthday').kind).toBe('lively');
+    expect(run1('rainy-morning').rate).toBeLessThan(1);
+  });
+});
+
 describe('not "sad = blue"', () => {
   it('valence does not change palette hue, only warmth does', () => {
     const m: MoodVector = {
