@@ -17,8 +17,8 @@
 **Промпт:**
 > Реализуй system/seed.ts, system/mood.ts, system/rules.ts, system/styles.ts, system/explain.ts по CLAUDE.md. rules.ts — чистая детерминированная функция MoodVector → DesignTokens (style, palette[5], grain, blur, cutRateSec, transition, motionAmp, airiness, saturation, captionFont, voice). Палитру строй из палитры фото, сдвигая её по warmth/valence/major, а не из фиксированных цветов. explain.ts возвращает 4–6 причин вида «Песня 72 BPM в миноре → медленная смена кадров и больше воздуха». Напиши vitest-тесты на 5 контрастных дней (осенний парк, ночь в офисе, день рождения, дождливое утро одному, пляж с друзьями) — у всех разные стили и токены.
 
-- [ ] тесты зелёные, 5 дней → 5 разных режимов
-- [ ] explain даёт понятные причины для каждого
+- [x] тесты зелёные, 5 дней → 5 разных режимов
+- [x] explain даёт понятные причины для каждого
 
 ## Фаза 2 — Анализ ввода (сб 13:00–16:00)
 **Промпт:**
