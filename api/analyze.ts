@@ -3,6 +3,7 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { heuristicAnalysis } from '../src/analysis/heuristic.js';
 import { LlmTextAnalysis, TextAnalysisSchema } from '../src/analysis/schema.js';
+import { burst, identify, spendMemory } from './_lib/guard.js';
 
 const SYSTEM = `Ты помогаешь вести личный дневник. По записи о дне верни JSON:
 - valence 0..1: насколько день светлый (0 — тяжёлый, 1 — радостный)
@@ -22,7 +23,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const text = String(body?.text ?? '').slice(0, 4000).trim();
   if (!text) return res.status(400).json({ error: 'text is required' });
 
-  const fallback = () => ({ ...heuristicAnalysis(text), source: 'heuristic' as const });
+  // spam protection + free daily limit: one memory = one analysis
+  const id = await identify(req);
+  if (!(await burst(res, id, 'analyze', 6))) return;
+  const quota = await spendMemory(res, id);
+  if (!quota) return;
+
+  const fallback = () => ({ ...heuristicAnalysis(text), source: 'heuristic' as const, quota });
 
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     return res.status(200).json(fallback());
@@ -46,7 +53,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       console.warn('analyze: schema mismatch, using heuristic');
       return res.status(200).json(fallback());
     }
-    return res.status(200).json({ ...parsed.data, source: 'llm' });
+    return res.status(200).json({ ...parsed.data, source: 'llm', quota });
   } catch (error) {
     if (error instanceof Anthropic.APIError) console.warn(`analyze: API error ${error.status}`);
     else console.warn('analyze: failed', (error as Error).message);

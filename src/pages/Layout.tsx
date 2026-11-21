@@ -1,23 +1,37 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { requestAuth } from '../store/auth';
+import { AccountChip } from '../ui/AccountChip';
+import { AuthGate } from '../ui/AuthGate';
 import { Ambient } from '../ui/Ambient';
 import { LiquidGlass } from '../ui/glass/LiquidGlass';
 
 export function Layout() {
+  const navigate = useNavigate();
+  // soft gate: offer sign-in before the archive, never block it
+  const toArchive = (e: React.MouseEvent) => {
+    e.preventDefault();
+    void requestAuth('archive').then(() => navigate('/archive'));
+  };
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-full px-4 py-2 transition ${isActive ? 'bg-white/15' : 'opacity-70 hover:opacity-100'}`;
+    `rounded-full px-3 py-2 transition sm:px-4 ${isActive ? 'bg-white/15' : 'opacity-70 hover:opacity-100'}`;
   return (
-    <div className="min-h-svh">
+    <div className="flex min-h-svh flex-col">
       <Ambient />
       <header className="sticky top-3 z-20 mx-auto flex w-fit justify-center px-3 sm:top-4">
         <LiquidGlass radius={999} depth={22} className="flex items-center gap-1 p-1 text-sm">
           <NavLink to="/" className="px-3 font-display text-lg italic sm:px-4">Afterglow</NavLink>
-          <NavLink to="/" end className={link}>Архив</NavLink>
-          <NavLink to="/new" className={link}>Новый день</NavLink>
+          <NavLink to="/" end className={link}>Новый день</NavLink>
+          <NavLink to="/archive" onClick={toArchive} className={link}>Архив</NavLink>
+          <AccountChip />
         </LiquidGlass>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-24 pt-10 sm:pt-14">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-10 sm:pt-14">
         <Outlet />
       </main>
+      <AuthGate />
+      <footer className="pb-6 pt-4 text-center text-xs tracking-[0.2em] opacity-45">
+        СДЕЛАНО BY <span className="font-display text-sm italic tracking-normal opacity-100">PlasmaCore™</span>
+      </footer>
     </div>
   );
 }

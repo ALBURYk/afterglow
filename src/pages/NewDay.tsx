@@ -3,7 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isLink, previewSrc, resolveSongLink, searchSongs } from '../analysis/music';
 import { buildDay } from '../analysis/pipeline';
+import { requestAuth } from '../store/auth';
 import { saveDay } from '../store/db';
+import { QuotaError, refreshQuota } from '../store/quota';
+import { QuotaBadge } from '../ui/QuotaBadge';
 import type { DayEntry, SongRef } from '../types';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 
@@ -52,11 +55,16 @@ export function NewDay() {
       await saveDay(day);
       // let the "assembling" moment breathe before opening the day
       const wait = Math.max(2200, 4200 - (performance.now() - started));
-      setTimeout(() => navigate(`/day/${day.id}`), wait);
+      setTimeout(() => navigate(`/day/${day.id}`, { state: { fresh: true } }), wait);
     } catch (e) {
+      setStep(2);
+      if (e instanceof QuotaError) {
+        setError('Бесплатные воспоминания на сегодня закончились.');
+        void requestAuth('quota').then(refreshQuota);
+        return;
+      }
       console.warn('build: failed', (e as Error).message);
       setError('Не получилось собрать день. Попробуй ещё раз.');
-      setStep(2);
     }
   };
 
@@ -97,6 +105,7 @@ export function NewDay() {
               </label>
               <GlassButton disabled={text.trim().length < 10} onClick={() => setStep(1)}>Дальше →</GlassButton>
             </div>
+            <QuotaBadge />
           </motion.div>
         )}
 
@@ -116,6 +125,7 @@ export function NewDay() {
             <h1 className="font-display text-5xl leading-[1.02] sm:text-6xl">Какая песня звучала?</h1>
             <SongPicker song={song} onPick={(s, f) => { setSong(s); setSongFile(f); }} />
             {error && <p className="text-sm text-red-300">{error}</p>}
+            <QuotaBadge />
             <div className="flex justify-between">
               <button onClick={() => setStep(1)} className="opacity-60 hover:opacity-100">← назад</button>
               <GlassButton disabled={!song} onClick={build} className="font-medium">Собрать воспоминание</GlassButton>

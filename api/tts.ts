@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { burst, identify } from './_lib/guard.js';
 
 // /api/tts — POST { text, voice: { kind, rate } } → audio/mpeg (ElevenLabs).
 // Voice and speed come from the rules (tokens.voice): quiet warm voices for calm days, lively for intense ones.
@@ -26,6 +27,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const kind: Kind = (['soft', 'warm', 'lively', 'low'] as const).includes(body.voice?.kind) ? body.voice.kind : 'soft';
   const rate = Math.min(1.2, Math.max(0.7, Number(body.voice?.rate) || 1));
   const v = VOICES[kind];
+
+  // each day is voiced once and cached on the client — a few calls per minute is plenty
+  const id = await identify(req);
+  if (!(await burst(res, id, 'tts', 4))) return;
+  if (!(await burst(res, id, 'tts-day', id.signedIn ? 30 : 10, 86400))) return;
 
   try {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${v.id}?output_format=mp3_44100_128`, {

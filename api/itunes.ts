@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { burst, identify } from './_lib/guard.js';
 
 // /api/itunes?term=...      → song search (iTunes Search API)
 // /api/itunes?preview=<url> → official 30s preview bytes (CORS-free for Web Audio)
@@ -21,6 +22,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const link = typeof req.query.link === 'string' ? req.query.link.trim() : '';
   const country = typeof req.query.country === 'string' ? req.query.country.slice(0, 2) : 'US';
+
+  const id = await identify(req);
+  if (!(await burst(res, id, preview ? 'preview' : 'search', preview ? 40 : 30))) return;
 
   try {
     if (preview) return await proxyPreview(preview, res);

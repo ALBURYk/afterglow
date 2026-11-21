@@ -77,7 +77,7 @@ export function Archive() {
           <h1 className="font-display text-5xl sm:text-6xl">Архив</h1>
           <p className="mt-2 opacity-60">{days ? `${days.length} ${plural(days.length)} в дневнике` : 'открываю дневник…'}</p>
         </div>
-        <GlassButton onClick={() => navigate('/new')}>+ Записать день</GlassButton>
+        <GlassButton onClick={() => navigate('/')}>+ Записать день</GlassButton>
       </header>
 
       {days && days.length > 0 && (

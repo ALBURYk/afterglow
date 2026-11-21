@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { requestAuth } from '../store/auth';
 import { browserSpeak, getVoice, speechText } from '../analysis/voice';
 import { renderCover } from '../render/cover';
 import type { SceneEngine } from '../render/engine';
@@ -69,6 +70,14 @@ export function Day() {
   const [why, setWhy] = useState(false);
   const [zipping, setZipping] = useState(false);
   const voice = useVoiceOver(day);
+  const location = useLocation();
+  const fresh = (location.state as { fresh?: boolean } | null)?.fresh;
+  // right after the first result: offer to keep the diary (soft, dismissable)
+  useEffect(() => {
+    if (!fresh) return;
+    const t = setTimeout(() => void requestAuth('saved'), 6000);
+    return () => clearTimeout(t);
+  }, [fresh]);
   const sceneRef = useRef<{ engine: SceneEngine; audio: HTMLAudioElement | null } | null>(null);
   const [recording, setRecording] = useState<number | null>(null);
   const [video, setVideo] = useState<Blob | null>(null);
@@ -92,7 +101,7 @@ export function Day() {
     return (
       <section className="space-y-4 py-20 text-center">
         <h1 className="font-display text-4xl">Этого дня нет в архиве</h1>
-        <Link to="/" className="underline underline-offset-4 opacity-70">в архив</Link>
+        <Link to="/archive" className="underline underline-offset-4 opacity-70">в архив</Link>
       </section>
     );
 
@@ -119,6 +128,7 @@ export function Day() {
   };
 
   const download = async () => {
+    await requestAuth('download');
     setZipping(true);
     try {
       let d = day;

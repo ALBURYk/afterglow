@@ -1,5 +1,6 @@
 // Voice-over of the day: ElevenLabs via /api/tts (cached as mp3 in Dexie), pre-rendered mp3 for demo days,
 // browser speech synthesis as the last fallback so «Послушать» always works.
+import { authFetch } from '../store/auth';
 import { db } from '../store/db';
 import type { DayEntry, VoiceProfile } from '../types';
 
@@ -14,7 +15,7 @@ export function speechText(day: Pick<DayEntry, 'title' | 'text'>, max = 650): st
 
 async function fetchTts(day: DayEntry): Promise<Blob | null> {
   try {
-    const res = await fetch('/api/tts', {
+    const res = await authFetch('/api/tts', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ text: speechText(day), voice: day.tokens.voice }),
