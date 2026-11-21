@@ -32,6 +32,13 @@ export async function cloudSignIn(idToken: string): Promise<void> {
   void syncAll();
 }
 
+/** On page load with a still-valid Google sign-in: reuse the cloud session or open it with that token. */
+export async function cloudRestore(idToken: string): Promise<void> {
+  if (!supabase) return;
+  if (await userId()) return syncAll();
+  return cloudSignIn(idToken);
+}
+
 export async function cloudSignOut(): Promise<void> {
   await supabase?.auth.signOut();
 }

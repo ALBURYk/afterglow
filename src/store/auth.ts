@@ -2,7 +2,7 @@
 // The ID token is sent to our API, which verifies it and gives signed-in users a larger daily limit.
 import { useSyncExternalStore } from 'react';
 import { getLang } from '../i18n';
-import { cloudSignIn, cloudSignOut } from './cloud';
+import { cloudRestore, cloudSignIn, cloudSignOut } from './cloud';
 
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || '';
 export const authEnabled = !!GOOGLE_CLIENT_ID;
@@ -69,6 +69,8 @@ function setToken(token: string | null) {
   if (saved && user) {
     store.token = saved;
     store.user = user;
+    // signed in before the cloud existed (or on reload): open the cloud diary with the same token
+    if (user.exp > Date.now() + 60_000) void cloudRestore(saved);
   }
 }
 
