@@ -4,6 +4,7 @@ import { searchSongs } from '../analysis/music';
 import { STYLES } from '../system/styles';
 import type { SongRef } from '../types';
 import { LiquidGlass } from '../ui/glass/LiquidGlass';
+import { Scene } from '../render/Scene';
 
 type Result = Awaited<ReturnType<typeof buildDay>>;
 
@@ -99,6 +100,8 @@ export function NewDay() {
       </button>
 
       {result && (
+        <div className="grid items-start gap-8 md:grid-cols-[minmax(0,26rem)_1fr]">
+        <Scene key={result.id} day={result} />
         <LiquidGlass className="space-y-4 p-6">
           <h2 className="font-display text-3xl">{result.title}</h2>
           <p className="font-hand text-2xl">{result.caption}</p>
@@ -117,6 +120,7 @@ export function NewDay() {
           </ul>
           <pre className="overflow-x-auto text-xs opacity-60">{JSON.stringify(result.mood, null, 2)}</pre>
         </LiquidGlass>
+        </div>
       )}
     </section>
   );
