@@ -38,11 +38,7 @@
   --lg-ring: inset 0 0 0 1px rgba(60, 40, 20, 0.08);
   --card-shadow: 0 18px 40px -18px rgba(70, 50, 30, 0.45);
 }
-body {
-  background: var(--bg);
-  color: var(--fg);
-  transition: background-color 0.4s ease, color 0.4s ease;
-}
+/* no background on body: it would paint over the ambient glow layer (z-index -10) */
 
 body {
   margin: 0;
