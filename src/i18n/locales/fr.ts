@@ -94,6 +94,10 @@ export const fr: Partial<Dict> = {
   'day.video.again': 'Enregistrer encore',
   'day.video.rec': '● Enregistrement {s} s',
   'day.song.open': 'ouvrir',
+  'delete.title': 'Supprimer la journée',
+  'delete.text': 'Supprimer « {title} » ? Elle disparaîtra de cet appareil et de ton journal en ligne. C’est irréversible.',
+  'delete.yes': 'Supprimer',
+  'delete.no': 'Annuler',
   'scene.play': '▶ lancer la chanson',
 
   'why.kicker': 'pourquoi ça ressemble à ça',

@@ -1,6 +1,8 @@
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { deleteDay } from '../store/remove';
+import { ConfirmDelete } from '../ui/ConfirmDelete';
 import { requestAuth } from '../store/auth';
 import { PLAN_LIMITS, usePlan } from '../store/quota';
 import { browserSpeak, getVoice, speechText } from '../analysis/voice';
@@ -9,7 +11,7 @@ import type { SceneEngine } from '../render/engine';
 import { recordScene } from '../render/recorder';
 import { Scene } from '../render/Scene';
 import { db, getDay } from '../store/db';
-import { localize, reasonsFor, tokensKey, withCurrentRules } from '../store/days';
+import { isComplete, localize, reasonsFor, tokensKey, withCurrentRules } from '../store/days';
 import { downloadDayFolder, folderName } from '../store/zip';
 import type { DayEntry } from '../types';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
@@ -71,6 +73,8 @@ export function Day() {
   const plan = usePlan();
   const videoSec = PLAN_LIMITS.videoSec[plan];
   const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [stored, setDay] = useState<DayEntry | null | undefined>(undefined);
   // demo days follow the interface language
   const day = useMemo(() => (stored ? localize(stored, t.lang) : stored), [stored, t.lang]);
@@ -92,7 +96,7 @@ export function Day() {
   useEffect(() => {
     let alive = true;
     getDay(id)
-      .then((d) => alive && setDay(d ? withCurrentRules(d) : null))
+      .then((d) => alive && setDay(isComplete(d) ? withCurrentRules(d) : null))
       .catch(() => alive && setDay(null));
     return () => {
       alive = false;
@@ -233,6 +237,20 @@ export function Day() {
         </LiquidGlass>
       </motion.section>
 
+      <div className="mt-10 text-center">
+        <button onClick={() => setConfirmDelete(true)} className="inline-flex items-center gap-2 text-sm opacity-50 transition hover:text-red-400 hover:opacity-100">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+          {t('delete.title')}
+        </button>
+      </div>
+      <ConfirmDelete
+        title={confirmDelete ? day.title : null}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          await deleteDay(day);
+          navigate('/archive', { replace: true });
+        }}
+      />
       <WhyPanel day={day} reasons={reasons} open={why} onClose={() => setWhy(false)} />
     </>
   );

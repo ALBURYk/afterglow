@@ -28,3 +28,7 @@ export function localize(day: DayEntry, lang: Lang): DayEntry & { textLang: stri
 }
 
 export const tokensKey = (day: Pick<DayEntry, 'tokens' | 'id'>) => `${day.id}:${JSON.stringify(day.tokens)}`;
+
+/** A record is usable only with its analysis and photos (guards against partial or foreign data). */
+export const isComplete = (d: Partial<DayEntry> | undefined): d is DayEntry =>
+  !!d && !!d.id && !!d.date && Array.isArray(d.photos) && !!d.analysis?.text && !!d.analysis?.photo && !!d.analysis?.music && !!d.song;

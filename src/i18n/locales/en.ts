@@ -100,6 +100,10 @@ export const en = {
   'day.video.again': 'Save video again',
   'day.video.rec': '● Recording {s} s',
   'day.song.open': 'open',
+  'delete.title': 'Delete day',
+  'delete.text': 'Delete “{title}”? It disappears from this device and from your cloud diary. This cannot be undone.',
+  'delete.yes': 'Delete',
+  'delete.no': 'Cancel',
   'scene.play': '▶ play the song',
 
   // why panel

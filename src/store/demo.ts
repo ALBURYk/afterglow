@@ -5,6 +5,7 @@ import { mergeMood } from '../system/mood';
 import { deriveTokens } from '../system/rules';
 import type { DayEntry, MusicAnalysis, SongRef } from '../types';
 import { db, saveDay } from './db';
+import { hiddenDemos } from './remove';
 
 type DemoDay = {
   id: string;
@@ -27,6 +28,7 @@ export function ensureDemoDays(): Promise<number> {
     const { days } = (await res.json()) as { days: DemoDay[] };
     let added = 0;
     for (const d of days) {
+      if (hiddenDemos().has(d.id)) continue; // the user deleted this demo day
       const existing = await db.days.get(d.id);
       if (existing?.i18n) continue;
       const text = TextAnalysisSchema.parse(d.text_analysis);

@@ -94,6 +94,10 @@ export const de: Partial<Dict> = {
   'day.video.again': 'Video erneut speichern',
   'day.video.rec': '● Aufnahme {s} s',
   'day.song.open': 'öffnen',
+  'delete.title': 'Tag löschen',
+  'delete.text': '„{title}“ löschen? Der Tag verschwindet von diesem Gerät und aus deinem Cloud-Tagebuch. Das lässt sich nicht rückgängig machen.',
+  'delete.yes': 'Löschen',
+  'delete.no': 'Abbrechen',
   'scene.play': '▶ Song abspielen',
 
   'why.kicker': 'warum es so aussieht',

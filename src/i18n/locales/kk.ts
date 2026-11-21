@@ -94,6 +94,10 @@ export const kk: Partial<Dict> = {
   'day.video.again': 'Бейнені қайта сақтау',
   'day.video.rec': '● Жазу {s} с',
   'day.song.open': 'ашу',
+  'delete.title': 'Күнді жою',
+  'delete.text': '«{title}» жойылсын ба? Күн осы құрылғыдан да, бұлттағы күнделіктен де өшеді. Мұны қайтару мүмкін емес.',
+  'delete.yes': 'Жою',
+  'delete.no': 'Болдырмау',
   'scene.play': '▶ әнді қосу',
 
   'why.kicker': 'неге осылай көрінеді',

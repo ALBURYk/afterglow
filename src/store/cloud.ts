@@ -4,6 +4,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { DayEntry } from '../types';
 import { db, saveDay } from './db';
+import { isComplete } from './days';
 
 const URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -104,6 +105,22 @@ export async function pushVoice(dayId: string, voice: Blob): Promise<void> {
   if (day && !day.isDemo) await pushDay({ ...day, voice });
 }
 
+/** Removes the day from the cloud: its row and every file in <user>/<day>/. */
+export async function deleteCloudDay(dayId: string): Promise<void> {
+  if (!supabase) return;
+  const uid = await userId();
+  if (!uid) return;
+  try {
+    const folder = `${uid}/${dayId}`;
+    const { data: files } = await supabase.storage.from(BUCKET).list(folder);
+    if (files?.length) await supabase.storage.from(BUCKET).remove(files.map((f) => `${folder}/${f.name}`));
+    const { error } = await supabase.from('days').delete().eq('id', dayId);
+    if (error) throw new Error(error.message);
+  } catch (e) {
+    console.warn('cloud: delete failed', (e as Error).message);
+  }
+}
+
 async function download(path: string): Promise<Blob | null> {
   const { data, error } = await supabase!.storage.from(BUCKET).download(path);
   return error ? null : data;
@@ -123,7 +140,7 @@ export function syncAll(): Promise<void> {
       return;
     }
     const inCloud = new Set(rows.map((r) => r.id as string));
-    const local = (await db.days.toArray()).filter((d) => !d.isDemo);
+    const local = (await db.days.toArray()).filter((d) => !d.isDemo && isComplete(d));
     for (const d of local) if (!inCloud.has(d.id)) await pushDay(d);
 
     let pulled = 0;

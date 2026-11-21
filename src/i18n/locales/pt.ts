@@ -94,6 +94,10 @@ export const pt: Partial<Dict> = {
   'day.video.again': 'Salvar vídeo de novo',
   'day.video.rec': '● Gravando {s} s',
   'day.song.open': 'abrir',
+  'delete.title': 'Excluir dia',
+  'delete.text': 'Excluir “{title}”? Ele some deste dispositivo e do seu diário na nuvem. Não dá para desfazer.',
+  'delete.yes': 'Excluir',
+  'delete.no': 'Cancelar',
   'scene.play': '▶ tocar a música',
 
   'why.kicker': 'por que ficou assim',

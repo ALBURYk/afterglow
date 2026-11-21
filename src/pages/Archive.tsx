@@ -3,9 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { renderCover } from '../render/cover';
 import { db } from '../store/db';
-import { localize, withCurrentRules, tokensKey } from '../store/days';
+import { isComplete, localize, withCurrentRules, tokensKey } from '../store/days';
 import { ensureDemoDays } from '../store/demo';
 import { SYNC_EVENT } from '../store/cloud';
+import { deleteDay } from '../store/remove';
+import { ConfirmDelete } from '../ui/ConfirmDelete';
 import type { DayEntry } from '../types';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 import { useT } from '../i18n';
@@ -36,7 +38,7 @@ function useDays() {
 
     (async () => {
       await ensureDemoDays();
-      const all = (await db.days.toArray()).map(withCurrentRules).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+      const all = (await db.days.toArray()).filter(isComplete).map(withCurrentRules).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
       if (!alive) return;
       setDays(all);
       // covers: reuse when rendered with the same tokens, otherwise render one by one
@@ -66,6 +68,7 @@ export function Archive() {
   const { days, covers } = useDays();
   const [query, setQuery] = useState('');
   const [month, setMonth] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<DayEntry | null>(null);
 
   const view = useMemo(() => (days ?? []).map((d) => localize(d, t.lang)), [days, t.lang]);
   const months = useMemo(() => [...new Set(view.map((d) => monthKey(d.date)))], [view]);
@@ -133,6 +136,18 @@ export function Archive() {
                 className="relative aspect-[4/5] overflow-hidden shadow-[var(--card-shadow)] transition duration-500 group-hover:-translate-y-1"
                 style={{ background: d.tokens.palette[0], color: d.tokens.palette[4] }}
               >
+                <button
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setToDelete(d);
+                  }}
+                  aria-label={t('delete.title')}
+                  title={t('delete.title')}
+                  className="absolute right-2 top-2 z-10 grid h-8 w-8 place-items-center rounded-full bg-black/40 text-white opacity-100 backdrop-blur-md transition hover:bg-red-500/80 sm:opacity-0 sm:group-hover:opacity-100"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+                </button>
                 {covers[d.id] ? (
                   <motion.img initial={{ opacity: 0 }} animate={{ opacity: 1 }} src={covers[d.id]} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
                 ) : (
@@ -153,6 +168,16 @@ export function Archive() {
       </div>
 
       {days && days.length > 0 && shown.length === 0 && <p className="text-center opacity-60">{t('archive.notFound')}</p>}
+      <ConfirmDelete
+        title={toDelete?.title ?? null}
+        onCancel={() => setToDelete(null)}
+        onConfirm={async () => {
+          if (!toDelete) return;
+          await deleteDay(toDelete);
+          setToDelete(null);
+          window.dispatchEvent(new Event(SYNC_EVENT)); // reload the list
+        }}
+      />
     </section>
   );
 }

@@ -94,6 +94,10 @@ export const ru: Partial<Dict> = {
   'day.video.again': 'Сохранить видео ещё раз',
   'day.video.rec': '● Запись {s} с',
   'day.song.open': 'открыть',
+  'delete.title': 'Удалить день',
+  'delete.text': 'Удалить «{title}»? День исчезнет с этого устройства и из облачного дневника. Отменить это нельзя.',
+  'delete.yes': 'Удалить',
+  'delete.no': 'Отмена',
   'scene.play': '▶ включить песню',
 
   'why.kicker': 'почему так выглядит',
