@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { browserSpeak, getVoice, speechText } from '../analysis/voice';
 import { renderCover } from '../render/cover';
+import type { SceneEngine } from '../render/engine';
+import { recordScene } from '../render/recorder';
 import { Scene } from '../render/Scene';
 import { db, getDay } from '../store/db';
 import { reasonsFor, tokensKey, withCurrentRules } from '../store/days';
@@ -67,6 +69,9 @@ export function Day() {
   const [why, setWhy] = useState(false);
   const [zipping, setZipping] = useState(false);
   const voice = useVoiceOver(day);
+  const sceneRef = useRef<{ engine: SceneEngine; audio: HTMLAudioElement | null } | null>(null);
+  const [recording, setRecording] = useState<number | null>(null);
+  const [video, setVideo] = useState<Blob | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -91,6 +96,28 @@ export function Day() {
       </section>
     );
 
+  const saveVideo = async () => {
+    const scene = sceneRef.current;
+    if (!scene || recording !== null) return;
+    setRecording(0);
+    try {
+      const blob = await recordScene({ engine: scene.engine, audio: scene.audio, day, seconds: 20, onProgress: setRecording });
+      setVideo(blob);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${folderName(day)}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) {
+      console.warn('video: failed', (e as Error).message);
+    } finally {
+      setRecording(null);
+    }
+  };
+
   const download = async () => {
     setZipping(true);
     try {
@@ -103,7 +130,7 @@ export function Day() {
         }
       }
       const voiceBlob = d.voice ?? (await getVoice(d).catch(() => null));
-      await downloadDayFolder(voiceBlob ? { ...d, voice: voiceBlob } : d, reasons);
+      await downloadDayFolder(voiceBlob ? { ...d, voice: voiceBlob } : d, reasons, video ? { video } : undefined);
     } finally {
       setZipping(false);
     }
@@ -118,7 +145,12 @@ export function Day() {
         className="grid items-start gap-8 md:grid-cols-[minmax(0,28rem)_1fr]"
       >
         <div className="space-y-4">
-          <Scene key={day.id} day={day} musicVolume={voice.state === 'speaking' ? 0.18 : 0.9} />
+          <Scene
+            key={day.id}
+            day={day}
+            musicVolume={voice.state === 'speaking' ? 0.18 : 0.9}
+            onEngine={(engine, audio) => (sceneRef.current = { engine, audio })}
+          />
           <div className="flex flex-wrap gap-2">
             <GlassButton onClick={voice.toggle} className="w-full whitespace-nowrap">
               {voice.state === 'loading' ? 'Готовлю голос…' : voice.state === 'speaking' ? '■ Остановить' : '▶ Послушать день'}
@@ -126,6 +158,12 @@ export function Day() {
             <GlassButton onClick={() => setWhy(true)} className="flex-1 whitespace-nowrap">Почему так выглядит?</GlassButton>
             <GlassButton onClick={download} disabled={zipping} className="flex-1 whitespace-nowrap">
               {zipping ? 'Складываю…' : 'Скачать папку'}
+            </GlassButton>
+            <GlassButton onClick={saveVideo} disabled={recording !== null} className="relative w-full overflow-hidden whitespace-nowrap">
+              {recording !== null && (
+                <span className="absolute inset-y-0 left-0 -z-10 bg-white/15 transition-[width]" style={{ width: `${Math.round(recording * 100)}%` }} />
+              )}
+              {recording !== null ? `● Запись ${Math.ceil(20 - recording * 20)} с` : video ? 'Сохранить видео ещё раз' : 'Сохранить видео (20 с)'}
             </GlassButton>
           </div>
         </div>

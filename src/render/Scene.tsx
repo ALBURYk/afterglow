@@ -1,21 +1,12 @@
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { previewSrc } from '../analysis/music';
-import type { CaptionFont, DayEntry } from '../types';
+import type { DayEntry } from '../types';
 import { loadPhoto, SceneEngine } from './engine';
+import { CAPTION_FONT, CAPTION_START, captionCharDelay, captionScale as captionScaleFor, fmtSceneDate as fmtDate } from './layout';
 
 export type SceneDay = Pick<DayEntry, 'id' | 'date' | 'title' | 'caption' | 'tokens' | 'photos' | 'song' | 'songFile'>;
 
-const CAPTION_FONT: Record<CaptionFont, string> = {
-  caveat: "'Caveat', cursive",
-  marck: "'Marck Script', cursive",
-  amatic: "'Amatic SC', cursive",
-  neucha: "'Neucha', cursive",
-};
-const CAPTION_SIZE: Record<CaptionFont, number> = { caveat: 1, marck: 0.9, amatic: 1.15, neucha: 0.85 };
-
-const fmtDate = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
 type Props = {
   day: SceneDay;
@@ -96,10 +87,10 @@ export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, c
   };
 
   // caption speed follows the song: faster songs write faster
-  const charDelay = Math.min(0.09, Math.max(0.03, 30 / (tokens.pulseBpm * 12)));
+  const charDelay = captionCharDelay(tokens);
   const chars = [...(day.caption || '')];
   // keep the caption inside its band: long lines get a smaller hand
-  const captionScale = CAPTION_SIZE[tokens.captionFont] * (chars.length > 34 ? Math.max(0.74, 34 / chars.length) : 1);
+  const captionScale = captionScaleFor(tokens, chars.length);
 
   return (
     <div
@@ -128,7 +119,7 @@ export function Scene({ day, sound = true, onEngine, onFps, musicVolume = 0.9, c
               key={`${day.id}-${i}`}
               initial={{ opacity: 0, y: 4, filter: 'blur(3px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{ delay: 1.2 + i * charDelay, duration: 0.35, ease: 'easeOut' }}
+              transition={{ delay: CAPTION_START + i * charDelay, duration: 0.35, ease: 'easeOut' }}
             >
               {ch}
             </motion.span>

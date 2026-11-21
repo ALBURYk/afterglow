@@ -165,11 +165,32 @@ export class SceneEngine {
     return c;
   }
 
+  private forced: { w: number; h: number } | null = null;
+
   private resize() {
-    const { width, height } = this.opts.container.getBoundingClientRect();
-    if (!width || !height) return;
-    this.renderer.setSize(width, height);
+    if (this.forced) {
+      const dpr = this.renderer.dpr;
+      this.renderer.setSize(this.forced.w / dpr, this.forced.h / dpr);
+    } else {
+      const { width, height } = this.opts.container.getBoundingClientRect();
+      if (!width || !height) return;
+      this.renderer.setSize(width, height);
+    }
+    // ogl sets px sizes on the element; the frame always fills its container
+    this.canvas.style.width = '100%';
+    this.canvas.style.height = '100%';
     this.program.uniforms.uRes.value = [this.canvas.width, this.canvas.height];
+  }
+
+  /** Render at a fixed pixel size (e.g. 1080×1350 for video export); null returns to the container size. */
+  setOutputSize(size: { w: number; h: number } | null) {
+    this.forced = size;
+    this.resize();
+  }
+
+  /** Start the scene from its first frame (for recording). */
+  restart() {
+    this.t0 = performance.now();
   }
 
   /** Clock: song position when it plays (keeps the pulse on the beat), wall time otherwise. */
