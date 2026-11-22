@@ -182,7 +182,7 @@ export function Day() {
         initial={{ opacity: 0, scale: 0.98, filter: 'blur(12px)' }}
         animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
         transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-        className="grid items-start gap-8 md:grid-cols-[minmax(0,28rem)_1fr]"
+        className="grid items-start gap-8 md:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]"
       >
         <div className="space-y-4">
           <Scene

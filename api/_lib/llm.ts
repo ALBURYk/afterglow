@@ -4,8 +4,8 @@
 export const llmProvider = (): 'gemini' | 'deepseek' | null =>
   process.env.GEMINI_API_KEY ? 'gemini' : process.env.DEEPSEEK_API_KEY ? 'deepseek' : null;
 
-const TIMEOUT_MS = 9_000;
-const BUDGET_MS = 28_000;
+const TIMEOUT_MS = 14_000;
+const BUDGET_MS = 32_000;
 // fast "lite" models first: the big Flash models are often overloaded (503) on the free tier
 const GEMINI_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
 
