@@ -2,7 +2,7 @@
 // The ID token is sent to our API, which verifies it and gives signed-in users a larger daily limit.
 import { useSyncExternalStore } from 'react';
 import { getLang } from '../i18n';
-import { cloudRestore, cloudSignIn, cloudSignOut } from './cloud';
+import { cloudAccessToken, cloudRestore, cloudSignIn, cloudSignOut } from './cloud';
 
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || '';
 export const authEnabled = !!GOOGLE_CLIENT_ID;
@@ -104,10 +104,14 @@ export function currentToken(): string | null {
   return store.token;
 }
 
-export function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
+export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const token = currentToken();
   const headers = new Headers(init.headers);
-  if (token) headers.set('authorization', `Bearer ${token}`);
+  if (token) {
+    headers.set('authorization', `Bearer ${token}`);
+    const sb = await cloudAccessToken(); // lets the server see a redeemed promo code
+    if (sb) headers.set('x-supabase-auth', sb);
+  }
   return fetch(input, { ...init, headers });
 }
 

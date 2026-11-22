@@ -4,7 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useT, type Key } from '../i18n';
 import { authEnabled, authFetch, requestAuth, useUser } from '../store/auth';
 import { LAUNCH_ENDS_ISO, PRO_FULL_PRICE_CENTS, PRO_PRICE_CENTS } from '../shared/pricing';
-import { PLAN_LIMITS, refreshQuota, usePlan } from '../store/quota';
+import { cloudEnabled, redeemPromo, type PromoResult } from '../store/cloud';
+import { PLAN_LIMITS, refreshQuota, usePlan, useQuota } from '../store/quota';
 import { GlassButton, LiquidGlass } from '../ui/glass/LiquidGlass';
 
 // Launch offer: honest only while the full price really applies after this date.
@@ -33,10 +34,69 @@ function Feature({ children, accent }: { children: React.ReactNode; accent?: boo
   );
 }
 
+/** Pro by promo code: each code works for a limited number of people (checked atomically in Supabase). */
+function PromoCode({ k, locale }: { k: (key: string, vars?: Record<string, string | number>) => string; locale: string }) {
+  const user = useUser();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<PromoResult | null>(null);
+
+  const apply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!code.trim() || busy) return;
+    setBusy(true);
+    try {
+      if (authEnabled && !user) await requestAuth('manual');
+      let r = await redeemPromo(code);
+      if (r.status === 'signin') {
+        await new Promise((res) => setTimeout(res, 1500)); // the cloud session opens right after Google sign-in
+        r = await redeemPromo(code);
+      }
+      setResult(r);
+      if (r.status === 'ok' || r.status === 'already') await refreshQuota(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const date = result?.pro_until ? new Date(result.pro_until).toLocaleDateString(locale, { day: 'numeric', month: 'long' }) : '';
+  const good = result?.status === 'ok' || result?.status === 'already';
+  return (
+    <LiquidGlass radius={22} className="mx-auto max-w-md p-5">
+      <form onSubmit={apply} className="space-y-3">
+        <label htmlFor="promo" className="block text-center text-sm opacity-70">
+          {k('promo.title')}
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="promo"
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            placeholder={k('promo.placeholder')}
+            maxLength={40}
+            autoComplete="off"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded-full border border-fg/15 bg-transparent px-4 py-2 text-sm tracking-widest outline-none placeholder:text-fg/35 placeholder:tracking-normal focus:border-amber-400/60"
+          />
+          <GlassButton type="submit" disabled={busy || !code.trim()} className="px-5 text-sm">
+            {busy ? '…' : k('promo.apply')}
+          </GlassButton>
+        </div>
+        {result && (
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`text-center text-sm ${good ? '' : 'opacity-75'}`}>
+            {k(`promo.${result.status}`, { date })}
+          </motion.p>
+        )}
+      </form>
+    </LiquidGlass>
+  );
+}
+
 /** Free vs Pro. Pay with Stripe Checkout (card entered on Stripe, never here); Pro = active subscription or invitation. */
 export function Pro() {
   const t = useT();
   const plan = usePlan();
+  const proUntil = useQuota()?.proUntil;
   const user = useUser();
   const left = useCountdown(LAUNCH_ENDS);
   const [soon, setSoon] = useState(false);
@@ -152,9 +212,13 @@ export function Pro() {
           {plan === 'pro' ? (
             <div className="space-y-2 text-center">
               <p className="font-display text-xl">{thanks ? k('pro.thanks') : k('pro.youArePro')}</p>
-              <button onClick={manage} className="text-sm underline underline-offset-4 opacity-70 hover:opacity-100">
-                {k('pro.manage')}
-              </button>
+              {proUntil ? (
+                <p className="text-sm opacity-70">{k('pro.until', { date: new Date(proUntil).toLocaleDateString(t.locale, { day: 'numeric', month: 'long' }) })}</p>
+              ) : (
+                <button onClick={manage} className="text-sm underline underline-offset-4 opacity-70 hover:opacity-100">
+                  {k('pro.manage')}
+                </button>
+              )}
             </div>
           ) : (
             <GlassButton onClick={getPro} disabled={busy} className="w-full font-medium">
@@ -169,6 +233,8 @@ export function Pro() {
           )}
         </LiquidGlass>
       </div>
+
+      {plan !== 'pro' && cloudEnabled && <PromoCode k={k} locale={t.locale} />}
 
       {!left.over && (
         <p className="text-center text-xs opacity-50">{k('pro.after', { date, full: money(FULL_PRICE, t.locale) })}</p>

@@ -44,6 +44,27 @@ export async function cloudSignOut(): Promise<void> {
   await supabase?.auth.signOut();
 }
 
+/** The Supabase session token, sent to our API so it can see a redeemed promo code. */
+export async function cloudAccessToken(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+export type PromoResult = { status: 'ok' | 'already' | 'invalid' | 'exhausted' | 'signin' | 'error'; pro_until?: string };
+
+/** Redeems a Pro promo code (atomic in the database: at most max_uses people per code). */
+export async function redeemPromo(code: string): Promise<PromoResult> {
+  if (!supabase) return { status: 'error' };
+  if (!(await userId())) return { status: 'signin' };
+  const { data, error } = await supabase.rpc('redeem_promo', { p_code: code });
+  if (error) {
+    console.warn('promo: redeem failed', error.message);
+    return { status: 'error' };
+  }
+  return data as PromoResult;
+}
+
 /** Downscale photos before upload: phone photos are 3–8 MB, the scene uses ≤1600 px. */
 async function shrink(blob: Blob, max = 1600): Promise<Blob> {
   if (!blob.type.startsWith('image/')) return blob;

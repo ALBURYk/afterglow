@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { promoProUntil } from './promo.js';
 import { hasActivePro } from './stripe.js';
 
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
@@ -26,7 +27,7 @@ const proEmails = () =>
       .filter(Boolean),
   );
 
-export type Identity = { key: string; signedIn: boolean; plan: Plan; email?: string; name?: string };
+export type Identity = { key: string; signedIn: boolean; plan: Plan; email?: string; name?: string; proUntil?: string };
 
 function clientIp(req: VercelRequest): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -47,10 +48,13 @@ export async function identify(req: VercelRequest, opts: { fresh?: boolean } = {
       });
       if (payload.sub) {
         const email = String(payload.email ?? '').toLowerCase();
-        // Pro: invited e-mail, or an active Stripe subscription on this verified e-mail
-        const pro = !!payload.email_verified && (proEmails().has(email) || (await hasActivePro(email, opts.fresh)));
-        const plan: Plan = pro ? 'pro' : 'free';
-        return { key: `u:${hash(String(payload.sub))}`, signedIn: true, plan, email, name: payload.name as string };
+        // Pro: invited e-mail, an active Stripe subscription, or a redeemed promo code on this verified e-mail
+        const verified = !!payload.email_verified;
+        const paid = verified && (proEmails().has(email) || (await hasActivePro(email, opts.fresh)));
+        const sb = req.headers['x-supabase-auth'];
+        const promo = verified && !paid ? await promoProUntil(email, typeof sb === 'string' ? sb : undefined, opts.fresh) : null;
+        const plan: Plan = paid || promo ? 'pro' : 'free';
+        return { key: `u:${hash(String(payload.sub))}`, signedIn: true, plan, email, name: payload.name as string, ...(promo ? { proUntil: promo } : {}) };
       }
     } catch {
       console.warn('guard: invalid google token');
@@ -110,7 +114,7 @@ export async function burst(res: VercelResponse, id: Identity, name: string, max
   return false;
 }
 
-export type Quota = { used: number; limit: number; left: number; signedIn: boolean; plan: Plan };
+export type Quota = { used: number; limit: number; left: number; signedIn: boolean; plan: Plan; proUntil?: string };
 
 const quotaKey = (id: Identity) => `q:mem:${id.key}:${today()}`;
 const limitFor = (id: Identity) => LIMITS[id.plan];
@@ -118,14 +122,14 @@ const limitFor = (id: Identity) => LIMITS[id.plan];
 export async function readQuota(id: Identity): Promise<Quota> {
   const used = await peek(quotaKey(id));
   const limit = limitFor(id);
-  return { used, limit, left: Math.max(0, limit - used), signedIn: id.signedIn, plan: id.plan };
+  return { used, limit, left: Math.max(0, limit - used), signedIn: id.signedIn, plan: id.plan, proUntil: id.proUntil };
 }
 
 /** Spends one memory from today's free limit. Sends 429 with the quota and returns null when it is used up. */
 export async function spendMemory(res: VercelResponse, id: Identity): Promise<Quota | null> {
   const limit = limitFor(id);
   const used = await incr(quotaKey(id), 26 * 3600);
-  const quota = { used: Math.min(used, limit), limit, left: Math.max(0, limit - used), signedIn: id.signedIn, plan: id.plan };
+  const quota = { used: Math.min(used, limit), limit, left: Math.max(0, limit - used), signedIn: id.signedIn, plan: id.plan, proUntil: id.proUntil };
   if (used > limit) {
     await incr(quotaKey(id), 26 * 3600, -1); // a refused attempt does not count
     res.status(429).json({ error: 'daily limit reached', reason: 'quota', quota: { ...quota, used: limit, left: 0 } });

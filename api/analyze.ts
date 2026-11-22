@@ -1,9 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk';
-import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { heuristicAnalysis } from '../src/analysis/heuristic.js';
-import { LlmTextAnalysis, TextAnalysisSchema } from '../src/analysis/schema.js';
+import { TextAnalysisSchema } from '../src/analysis/schema.js';
 import { burst, identify, spendMemory } from './_lib/guard.js';
+import { askJson, llmProvider } from './_lib/llm.js';
 
 const SYSTEM = `Ты помогаешь вести личный дневник. По записи о дне верни JSON:
 - valence 0..1: насколько день светлый (0 — тяжёлый, 1 — радостный)
@@ -13,9 +12,10 @@ const SYSTEM = `Ты помогаешь вести личный дневник. 
 - places, people, keyDetails: до 5 коротких конкретных деталей из текста (запахи, предметы, цвета)
 - title: название папки дня, 3–7 слов, тёплый дневниковый тон, конкретные детали, без кавычек и точки. Пример: «Осенний парк и какао»
 - caption: одна короткая строка от первого лица, как подпись под фото, до 80 символов
-Не ставь диагнозов и не оценивай человека — только атмосферу дня. Пиши на языке записи.`;
-
-let client: Anthropic | null = null;
+Не ставь диагнозов и не оценивай человека — только атмосферу дня. Пиши на языке записи.
+Ответ — только JSON-объект с ключами: valence (число), energy (число), intimacy (число),
+timeOfDay ("morning"|"day"|"evening"|"night"), season ("winter"|"spring"|"summer"|"autumn"),
+places, people, keyDetails (массивы строк), title (строка), caption (строка).`;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -31,34 +31,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const fallback = () => ({ ...heuristicAnalysis(text), source: 'heuristic' as const, quota });
 
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
-    return res.status(200).json(fallback());
-  }
+  if (!llmProvider()) return res.status(200).json(fallback());
 
-  try {
-    client ??= new Anthropic();
-    const response = await client.messages.parse({
-      model: 'claude-opus-5-5',
-      max_tokens: 2000,
-      output_config: { effort: 'low', format: zodOutputFormat(LlmTextAnalysis) },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: text }],
-    });
-    if (response.stop_reason === 'refusal' || !response.parsed_output) {
-      console.warn('analyze: no parsed output, using heuristic', response.stop_reason);
-      return res.status(200).json(fallback());
-    }
-    const parsed = TextAnalysisSchema.safeParse(response.parsed_output);
-    if (!parsed.success) {
-      console.warn('analyze: schema mismatch, using heuristic');
-      return res.status(200).json(fallback());
-    }
-    return res.status(200).json({ ...parsed.data, source: 'llm', quota });
-  } catch (error) {
-    if (error instanceof Anthropic.APIError) console.warn(`analyze: API error ${error.status}`);
-    else console.warn('analyze: failed', (error as Error).message);
+  const answer = await askJson(SYSTEM, text);
+  const parsed = TextAnalysisSchema.safeParse(answer);
+  if (!parsed.success) {
+    if (answer) console.warn('analyze: schema mismatch, using heuristic');
     return res.status(200).json(fallback());
   }
+  return res.status(200).json({ ...parsed.data, source: 'llm', quota });
 }
 
 function safeJson(s: string) {

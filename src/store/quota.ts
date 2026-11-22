@@ -3,7 +3,8 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { authFetch } from './auth';
 
 export type Plan = 'guest' | 'free' | 'pro';
-export type Quota = { used: number; limit: number; left: number; signedIn: boolean; plan: Plan };
+/** proUntil: set when Pro comes from a promo code. */
+export type Quota = { used: number; limit: number; left: number; signedIn: boolean; plan: Plan; proUntil?: string };
 
 /** What each plan unlocks on the client (the server enforces the daily limit). */
 export const PLAN_LIMITS = {

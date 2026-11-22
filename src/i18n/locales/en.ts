@@ -42,6 +42,16 @@ export const en = {
   'pro.thanks': 'Welcome to Pro ✦ Thank you!',
   'pro.manage': 'Manage subscription',
   'pro.canceled': 'Payment canceled — nothing was charged.',
+  'promo.title': 'Have a promo code?',
+  'promo.placeholder': 'Promo code',
+  'promo.apply': 'Apply',
+  'promo.ok': 'Pro is on until {date} ✦',
+  'promo.already': 'You already used this code — Pro until {date}',
+  'promo.invalid': 'Code not found',
+  'promo.exhausted': 'This code has run out — all uses are taken',
+  'promo.signin': 'Sign in with Google to use a code',
+  'promo.error': 'Could not check the code — try again',
+  'pro.until': 'Pro until {date} (promo code)',
   'footer.made': 'MADE BY',
 
   // new day
