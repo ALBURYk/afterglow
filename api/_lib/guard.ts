@@ -60,8 +60,7 @@ export async function identify(req: VercelRequest, opts: { fresh?: boolean } = {
       console.warn('guard: invalid google token');
     }
   }
-  // GUEST_PLAN=pro: local demo recording only (never set it on Vercel)
-  return { key: `ip:${hash(clientIp(req))}`, signedIn: false, plan: process.env.GUEST_PLAN === 'pro' ? 'pro' : 'guest' };
+  return { key: `ip:${hash(clientIp(req))}`, signedIn: false, plan: 'guest' };
 }
 
 // ---------- counters ----------
