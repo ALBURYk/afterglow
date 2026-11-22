@@ -28,3 +28,12 @@ dist-ssr
 .env.*
 !.env.example
 .vercel
+
+# hackathon submission build files
+submission/_work/
+submission/_inbox/
+submission/04_*/
+submission/05_*
+submission/06_*
+submission/07_*/
+submission/*.pdf

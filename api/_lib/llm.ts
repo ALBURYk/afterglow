@@ -4,8 +4,8 @@
 export const llmProvider = (): 'gemini' | 'deepseek' | null =>
   process.env.GEMINI_API_KEY ? 'gemini' : process.env.DEEPSEEK_API_KEY ? 'deepseek' : null;
 
-const TIMEOUT_MS = 10_000;
-const BUDGET_MS = 25_000;
+const TIMEOUT_MS = 9_000;
+const BUDGET_MS = 28_000;
 // fast "lite" models first: the big Flash models are often overloaded (503) on the free tier
 const GEMINI_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
 
@@ -23,7 +23,14 @@ async function geminiOnce(model: string, system: string, user: string, ms: numbe
   if (!r.ok) throw new Error(`${model} ${r.status}`);
   const json = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
   const parts = json.candidates?.[0]?.content?.parts ?? [];
-  return parts.filter((p) => !p.thought && p.text).map((p) => p.text).join('') || null;
+  const raw = parts.filter((p) => !p.thought && p.text).map((p) => p.text).join('');
+  parseJson(raw); // a broken answer moves on to the next model
+  return raw;
+}
+
+/** JSON.parse that forgives code fences and trailing commas. */
+function parseJson(raw: string): unknown {
+  return JSON.parse(raw.trim().replace(/^```(?:json)?\s*|\s*```$/g, '').replace(/,\s*([}\]])/g, '$1'));
 }
 
 /** Tries GEMINI_MODEL, then the fallbacks, within one time budget. */
@@ -69,8 +76,7 @@ export async function askJson(system: string, user: string): Promise<unknown | n
   if (!provider) return null;
   try {
     const raw = provider === 'gemini' ? await gemini(system, user) : await deepseek(system, user);
-    if (!raw) return null;
-    return JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+    return raw ? parseJson(raw) : null;
   } catch (e) {
     console.warn(`llm: ${provider} failed`, (e as Error).message);
     return null;
